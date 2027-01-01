@@ -26,7 +26,10 @@ def parse(version: str) -> tuple[int, ...] | None:
 
 
 def newer_version() -> str | None:
-    """Number of the newest release if it is newer than this one. Raises requests.RequestException or ValueError."""
+    """Number of the newest release, "" if this is the newest, None if GitHub's answer does not tell.
+
+    Raises requests.RequestException or ValueError.
+    """
     response = requests.get(LATEST_URL, timeout=10, headers={
         "Accept": "application/vnd.github+json", "User-Agent": f"JellyNeko/{VERSION}"})
     if response.status_code == 404:   # nothing published yet
@@ -34,11 +37,14 @@ def newer_version() -> str | None:
     response.raise_for_status()
     data = response.json()
     latest = parse(data.get("tag_name", "")) if isinstance(data, dict) else None
-    return ".".join(map(str, latest)) if latest and latest > parse(VERSION) else None
+    if latest is None:
+        return None
+    return ".".join(map(str, latest)) if latest > parse(VERSION) else ""
 
 
 class UpdateCheck(threading.Thread):
-    """Asks GitHub once when JellyNeko starts. `found` is called in this thread."""
+    """Asks GitHub once when JellyNeko starts. `found` is called in this thread with
+    the newer version, or "" if this is the newest one."""
 
     def __init__(self, found) -> None:
         super().__init__(daemon=True, name="updates")
@@ -59,7 +65,7 @@ class UpdateCheck(threading.Thread):
         except (requests.RequestException, ValueError) as exc:
             log.info("Could not check for a new version: %s", type(exc).__name__)
             return RETRY
-        if version:
+        if version is not None:
             self.found(version)
         return None
 

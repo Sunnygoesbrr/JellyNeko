@@ -6,8 +6,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageTk
 
 from .theme import C
 
-OK, ERROR, STANDBY, OFF = "ok", "error", "standby", "off"
-_COLORS = {OK: "green", ERROR: "red", STANDBY: "accent", OFF: "raised"}
+OK, ERROR, STANDBY, OFF, UPDATE = "ok", "error", "standby", "off", "update"
+_COLORS = {OK: "green", ERROR: "red", STANDBY: "accent", OFF: "raised", UPDATE: "amber"}
 _BIG = 128   # drawn large, then scaled down for smooth edges
 
 
@@ -18,9 +18,10 @@ def draw_state(state: str, size: int) -> Image.Image:
     draw.ellipse((2, 2, _BIG - 3, _BIG - 3), fill=C[_COLORS[state]])
     if state == OK:            # check mark
         draw.line([(34, 66), (55, 87), (94, 44)], fill="white", width=14, joint="curve")
-    elif state == ERROR:       # exclamation mark
-        draw.rounded_rectangle((56, 28, 72, 76), 8, fill="white")
-        draw.ellipse((55, 86, 73, 104), fill="white")
+    elif state in (ERROR, UPDATE):   # exclamation mark; dark on yellow, so it stays readable
+        color = "white" if state == ERROR else C["bg"]
+        draw.rounded_rectangle((56, 28, 72, 76), 8, fill=color)
+        draw.ellipse((55, 86, 73, 104), fill=color)
     elif state == STANDBY:     # crescent moon: resting until needed
         moon = Image.new("L", (_BIG, _BIG), 0)
         shape = ImageDraw.Draw(moon)

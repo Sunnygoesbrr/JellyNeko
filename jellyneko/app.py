@@ -232,9 +232,10 @@ class App:
             pass
 
     def _on_update(self, version: str) -> None:
-        """Only a line with a button on the Status page: no notification, no change to the tray icon."""
+        """Only shown in the window: no notification, no change to the tray icon. "" means up to date."""
         if prefs.get("check_updates", True) is not False:
-            log.info("JellyNeko %s is available.", version)
+            if version:
+                log.info("JellyNeko %s is available.", version)
             self.window.update_version = version
 
     # ---------- Zuordnungs-Meldungen (problems.py) ----------

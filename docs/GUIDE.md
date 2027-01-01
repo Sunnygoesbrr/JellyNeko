@@ -39,6 +39,12 @@ JellyNeko opens on the Status page. To return to the page you used last, turn on
 
 ## Updates
 
+The version is shown at the bottom right of the window:
+
+- **Green check mark:** you have the newest version.
+- **Yellow exclamation mark:** there is a new version. Click it to open the download page.
+- **Only the number:** JellyNeko could not check, or the check is turned off.
+
 When there is a new version, the Status page shows a line with the button **Open download page**. JellyNeko never downloads or installs an update by itself. To update:
 
 1. Download the new ZIP file and extract it.

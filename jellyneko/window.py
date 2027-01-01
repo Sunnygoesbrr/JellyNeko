@@ -222,7 +222,7 @@ class StatusWindow:
         self.page = ""
         self.section = ""
         self.wizard: SetupWizard | None = None
-        self.update_version: str | None = None   # set by app.py when GitHub has a newer version
+        self.update_version: str | None = None   # from app.py: newer version, "" = up to date, None = not known
         self.on_check_updates = lambda: None
         self._job = None                    # geplanter _refresh (nur solange sichtbar)
         self._drawn: dict = {}              # Text-Widget -> Log-Zähler beim letzten Zeichnen
@@ -251,8 +251,15 @@ class StatusWindow:
             button.pack(side="left", padx=1)
             self.tab_buttons[name] = button
 
-        self.close_note = label(self.root, "", fg="dim", font=FONT_SMALL)
-        self.close_note.pack(side="bottom", anchor="w", padx=16, pady=(0, 8))
+        foot = tk.Frame(self.root, bg=C["bg"])
+        foot.pack(side="bottom", fill="x", padx=16, pady=(0, 8))
+        self.version_note = label(foot, "", fg="dim", font=FONT_SMALL, compound="left")
+        self.version_note.pack(side="right")
+        self.version_note.bind("<Button-1>", lambda _event: self.update_version and _open_url(DOWNLOAD_URL))
+        hover_text(self.version_note, lambda: "Open download page" if self.update_version else "")
+        self._show_version()
+        self.close_note = label(foot, "", fg="dim", font=FONT_SMALL)
+        self.close_note.pack(side="left")
         self._show_close_note()
 
         self.pages = {}
@@ -1248,6 +1255,7 @@ class StatusWindow:
             self.on_check_updates()
         else:
             self.update_version = None
+        self._show_version()
 
     def _build_sources(self, frame: tk.Frame) -> None:
         label(frame, "See where JellyNeko gets its data and open the related sites and local files.",
@@ -1470,6 +1478,9 @@ class StatusWindow:
         self.tray_var.set(prefs.get("close_to_tray") is not False)
         self.last_page_var.set(bool(prefs.get("reopen_last_page")))
         self.updates_var.set(prefs.get("check_updates", True) is not False)
+        if not self.updates_var.get():
+            self.update_version = None
+        self._show_version()
         self._show_close_note()
         self.worker.wake()
 
@@ -1929,6 +1940,15 @@ class StatusWindow:
         self.tray_var.set(on)
         self._show_close_note()
 
+    def _show_version(self) -> None:
+        """Bottom right: the version, and whether it is the newest one. Without an answer, only the number."""
+        new = self.update_version
+        text, color, icon = ((VERSION, "dim", None) if new is None else
+                             (f"{new} available", "amber", status_icons.UPDATE) if new else
+                             (f"{VERSION} · Up to date", "dim", status_icons.OK))
+        self.version_note.configure(text=f" {text}", fg=C[color], cursor="hand2" if new else "",
+                                    image=status_icons.photo(self.version_note, icon, 14) if icon else "")
+
     def _show_close_note(self) -> None:
         self.close_note.configure(text="Closing this window quits JellyNeko" if prefs.get("close_to_tray") is False else
                                   "JellyNeko keeps running in the tray when you close it · Right-click the cat icon to quit")
@@ -1945,6 +1965,7 @@ class StatusWindow:
         if self.root.state() == "withdrawn":
             return   # im Tray: gar nichts tun – show() startet das wieder
         self._job = self.root.after(1000, self._refresh)   # first, so an error below does not stop the updates
+        self._show_version()
         st = self.worker.status
         count = sum(self.problems.counts())
         self.tab_buttons["zuordnung"].configure(text=f"Problems ({count})" if count else "Problems")

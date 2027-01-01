@@ -20,8 +20,8 @@ def answer(status=200, data=None):
 
 class CheckTest(unittest.TestCase):
     def test_only_newer_versions_count(self):
-        for tag, expected in (("v1.0.1", "1.0.1"), ("1.1", "1.1.0"), ("v1.10.0", "1.10.0"), ("v1.0.0", None),
-                              ("v0.9.9", None), ("beta", None), ("v2.0.0-beta", None), ("", None), (None, None)):
+        for tag, expected in (("v1.0.1", "1.0.1"), ("1.1", "1.1.0"), ("v1.10.0", "1.10.0"), ("v1.0.0", ""),
+                              ("v0.9.9", ""), ("beta", None), ("v2.0.0-beta", None), ("", None), (None, None)):
             with self.subTest(tag), mock.patch.object(updates, "VERSION", "1.0.0"), \
                     mock.patch.object(updates.requests, "get", return_value=answer(data={"tag_name": tag})):
                 self.assertEqual(updates.newer_version(), expected)
@@ -40,6 +40,11 @@ class CheckTest(unittest.TestCase):
         found, wait = self.check(return_value=answer(data={"tag_name": "v99.0.0"}))
         found.assert_called_once_with("99.0.0")
         self.assertIsNone(wait)
+        found, wait = self.check(return_value=answer(data={"tag_name": "v0.0.1"}))
+        found.assert_called_once_with("")   # up to date
+        self.assertIsNone(wait)
+        found, wait = self.check(return_value=answer(404))
+        found.assert_not_called()           # nothing is claimed without an answer
         for failure in ({"side_effect": requests.ConnectionError()}, {"return_value": answer(403)}):
             found, wait = self.check(**failure)
             found.assert_not_called()
@@ -79,6 +84,24 @@ class WindowTest(test_options.OptionsTest):
         save.assert_called_once_with("check_updates", False)
         self.window._refresh_status(self.window.worker.status)
         self.assertFalse(self.window.update_bar.winfo_manager())
+
+    def test_version_in_the_corner(self):
+        self.root.deiconify()
+        self.root.update()   # a hidden window gets no clicks
+        note = self.window.version_note
+        for state, text, picture in ((None, updates.VERSION, False), ("", f"{updates.VERSION} · Up to date", True),
+                                     ("9.1.0", "9.1.0 available", True)):
+            with self.subTest(state), mock.patch("jellyneko.window._open_url") as opened:
+                self.window.update_version = state
+                self.window._show_version()
+                self.assertEqual(note.cget("text").strip(), text)
+                self.assertEqual(bool(str(note.cget("image"))), picture)
+                note.event_generate("<Button-1>")
+                self.assertEqual(opened.called, state == "9.1.0")
+        with mock.patch("jellyneko.window.prefs.set"):
+            self.window.updates_var.set(False)
+            self.window._set_updates()
+        self.assertEqual(note.cget("text").strip(), updates.VERSION)
 
 
 for _name in [n for n in vars(test_options.OptionsTest) if n.startswith("test_")]:
