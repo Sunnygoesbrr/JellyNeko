@@ -88,7 +88,7 @@ DEFAULTS: dict = {
         "quelle": "myanimelist",   # zuerst gefragt; die andere ("anilist") ist das Backup
         "mapping_auto_update": True,
         "cover_quelle": "jellyfin",  # jellyfin, myanimelist oder anilist
-        "cover_vorschau": "wsrv",  # original oder wsrv (quadratischer Discord-Test)
+        "cover_vorschau": "wsrv",  # original oder wsrv (Quadrat; TMDB braucht wsrv dafür nicht)
         "zeile_1": ["{emoji.title} {title}"],
         "zeile_2": ["{emoji.episode} S{season:02}E{episode:02}", "{episode_title}{episode_counter}"],
         "zeile_2_pause": ["{emoji.pause} Paused", "S{season:02}E{episode:02}{episode_counter}"],
@@ -103,6 +103,7 @@ DEFAULTS: dict = {
         ],
     },
     "film": {
+        "cover_vorschau": "wsrv",
         "zeile_1": ["{emoji.title} {title}"],
         "zeile_2": ["{emoji.year} {year}", "{emoji.rating} {rating}", "{emoji.genres} {genres}"],
         "zeile_2_pause": ["{emoji.pause} Paused", "{position} / {duration}"],
@@ -113,6 +114,7 @@ DEFAULTS: dict = {
         ],
     },
     "serie": {
+        "cover_vorschau": "wsrv",
         "zeile_1": ["{emoji.title} {title}"],
         "zeile_2": ["{emoji.episode} S{season:02}E{episode:02}", "{episode_title}{episode_counter}"],
         "zeile_2_pause": ["{emoji.pause} Paused", "S{season:02}E{episode:02}{episode_counter}"],

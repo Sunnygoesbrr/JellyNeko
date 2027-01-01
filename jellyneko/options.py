@@ -77,10 +77,12 @@ OPTIONS = [
            choices={"hauptquelle": "Same as main source", "myanimelist": "MyAnimeList", "anilist": "AniList",
                     "jellyfin": "Jellyfin poster"},
            hint="Changes the poster only. Ratings and episode counts still come from the main source."),
-    Option("Anime data", "anime", "cover_vorschau", "Cover shape", kind="choice", page="media_types",
-           choices={"original": "Original", "wsrv": "Square (sharp)"},
-           hint="Discord shows covers as squares, and tall posters get blurry there. Square keeps them sharp. TMDB has "
-                "ready-made squares; other covers are cropped by the free service wsrv.nl. Original sends the poster as it is."),
+    *(Option(card, section, "cover_vorschau", "Cover shape", kind="choice", page="media_types",
+             choices={"wsrv": "Square (by wsrv.nl)", "original": "Original"},
+             hint="Discord shows covers as squares, and tall posters get blurry there. Square keeps them sharp. TMDB has "
+                  "ready-made squares; covers from TheTVDB, Fanart, MyAnimeList and AniList are cropped by the free service "
+                  "wsrv.nl. Original sends the poster as it is, without wsrv.nl.")
+      for card, section in (("Anime data", "anime"), ("Movie cover", "film"), ("TV show cover", "serie"))),
     Option("When something is not found", "meldungen", "windows", "Windows notification", page="meldungen",
            hint="Show a Windows notification when an anime, movie, show or episode is not found."),
     Option("When something is not found", "meldungen", "ton", "Sound", kind="choice", choices=sound.choices, page="meldungen",

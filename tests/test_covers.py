@@ -23,7 +23,7 @@ class CoverTest(unittest.TestCase):
     def activity(self, kind, cover, shape=None):
         data = copy.deepcopy(DEFAULTS)
         if shape:
-            data["anime"]["cover_vorschau"] = shape
+            data[kind]["cover_vorschau"] = shape
         pb = hulk(title="Example") if kind == "film" else episode(title="Example", season=4, episode=16)
         with mock.patch.object(presence, "_wsrv_preview_or_original", return_value="wsrv") as self.wsrv:
             return presence.build_activity(pb, MediaInfo(source="x", cover=cover), view(data, kind))
@@ -37,10 +37,11 @@ class CoverTest(unittest.TestCase):
                 self.wsrv.assert_not_called()
 
     def test_other_sources(self):
-        self.assertEqual(self.activity("anime", OTHER)["assets"]["large_image"], "wsrv")
-        self.assertEqual(self.activity("serie", OTHER)["assets"]["large_image"], OTHER)
-        for cover in (POSTER, OTHER):
-            self.assertEqual(self.activity("anime", cover, "original")["assets"]["large_image"], cover)
+        for kind in ("anime", "film", "serie"):
+            self.assertEqual(self.activity(kind, OTHER)["assets"]["large_image"], "wsrv")
+            for cover in (POSTER, OTHER):
+                self.assertEqual(self.activity(kind, cover, "original")["assets"]["large_image"], cover)
+                self.wsrv.assert_not_called()
 
     def test_addresses(self):
         self.assertIsNone(tmdb_square(OTHER))
@@ -56,6 +57,21 @@ class CoverTest(unittest.TestCase):
 
 
 class NameOptionTest(test_options.OptionsTest):
+    def test_cover_shape_names_the_service_for_every_kind(self):
+        for name, kind in (("Anime", "anime"), ("Movies", "film"), ("TV shows", "serie")):
+            with self.subTest(kind):
+                self.window.media_kind.set(name)
+                self.window._show_media_type()
+                shown = [k for k, box in self.window.media_option_boxes.items() if box.winfo_manager()]
+                self.assertEqual(shown, [kind])
+                option = next(o for o in OPTIONS if o.id == f"{kind}.cover_vorschau")
+                self.assertEqual(self.window.option_vars[option.id].get(), "Square (by wsrv.nl)")
+                self.assertIn("wsrv.nl, so they stay sharp", self.window.source_cover.cget("text"))
+                self.window.option_vars[option.id].set("Original")
+                self.window._save_option(option)
+                self.assertEqual(self.window.config.data[kind]["cover_vorschau"], "original")
+                self.assertIn("without wsrv.nl", self.window.source_cover.cget("text"))
+
     def test_choose_what_friends_see(self):
         option = next(o for o in OPTIONS if o.id == "discord.name")
         self.window._show_option(option)

@@ -81,7 +81,7 @@ def build_activity(
     sep = look["trenner"]
     cover_image = (info.cover if info else None) or images["cover_fallback"] or None
     # Nur large_image wird vorverarbeitet. Der Klick aufs Cover bleibt auf dem Originalbild.
-    shape = cfg.get("cover_vorschau")   # only anime has this setting
+    shape = cfg.get("cover_vorschau")
     if info and cover_image and shape != "original":
         if square := tmdb_square(cover_image):
             cover_image = square

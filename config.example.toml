@@ -409,6 +409,10 @@ url = "{mal_url}"
 # ───────────────────────────────────────────────────────────────────────────
 [movie]
 
+# Cover shape: "wsrv" sends a square, which stays sharp in Discord. TMDB has ready-made
+# squares; other covers are cropped by wsrv.nl. "original" sends the poster as it is.
+cover_preview = "wsrv"
+
 # Line 1 (bold):  🎬 The Incredible Hulk
 line_1 = ["{emoji.title} {title}"]
 
@@ -455,6 +459,10 @@ url = "{letterboxd_url}"
 # ───────────────────────────────────────────────────────────────────────────
 #  {episode_count} / {episode_counter} count episodes in the season from your library.
 [tv]
+
+# Cover shape: "wsrv" sends a square, which stays sharp in Discord. TMDB has ready-made
+# squares; other covers are cropped by wsrv.nl. "original" sends the poster as it is.
+cover_preview = "wsrv"
 
 # Line 1 (bold):  🎬 South Park
 line_1 = ["{emoji.title} {title}"]

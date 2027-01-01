@@ -1248,7 +1248,7 @@ class StatusWindow:
                 ("TheMovieDB", "Movie and TV show covers and details, fetched through Jellyfin.", "Visit TMDB",
                  "https://www.themoviedb.org"),
                 ("TheTVDB", "TV show covers and details, fetched through Jellyfin.", "Visit TVDB", "https://thetvdb.com"),
-                ("wsrv.nl", "Crops anime covers to a square so they stay sharp in Discord. Not needed for TMDB covers.", "Visit wsrv.nl",
+                ("wsrv.nl", "Crops covers to a square so they stay sharp in Discord. Not needed for covers from TMDB.", "Visit wsrv.nl",
                  "https://wsrv.nl")):
             item = tk.Frame(services, bg=C["panel"])
             item.pack(fill="x", pady=3)
@@ -1500,13 +1500,16 @@ class StatusWindow:
                                  state="readonly", width=16)
         kind_box.pack(side="left")
         kind_box.bind("<<ComboboxSelected>>", lambda _e: self._show_media_type())
-        anime_rows = self._build_options(frame, "media_types")
-        self.media_anime_box = anime_rows.get("Anime data")
+        rows = self._build_options(frame, "media_types")
+        self.media_option_boxes = {"anime": rows["Anime data"].master, "film": rows["Movie cover"].master,
+                                   "serie": rows["TV show cover"].master}
         self.source_card = card(frame, "Data sources")
         self.source_card.pack(fill="x", pady=(0, 6))
         self.source_text = label(self.source_card, "", bg="panel", font=FONT_SMALL, wraplength=480)
         self.source_text.pack(fill="x")
         self.source_order = label(self.source_card, "", fg="dim", bg="panel", font=FONT_SMALL)
+        self.source_cover = label(self.source_card, "", bg="panel", font=FONT_SMALL, wraplength=480)
+        self.source_cover.pack(fill="x", pady=(5, 0))
         example = card(frame, "Example in Discord")
         example.pack(fill="x", pady=(0, 5))
         label(example, "FRIEND LIST", fg="dim", bg="panel", font=("Segoe UI Semibold", 8)).pack(fill="x")
@@ -1614,12 +1617,11 @@ class StatusWindow:
         self.media_links.configure(text="Buttons: " + (", ".join(button.get("label", "") for button in buttons) or "None")
                                    + ". Link targets are in the configuration file.")
         self._update_media_example()
-        if self.media_anime_box:
-            container = self.media_anime_box.master
-            if kind == "anime":
-                container.pack(fill="x", pady=(0, 8), before=self.source_card)
+        for box_kind, box in self.media_option_boxes.items():
+            if box_kind == kind:
+                box.pack(fill="x", pady=(0, 8), before=self.source_card)
             else:
-                container.pack_forget()
+                box.pack_forget()
         descriptions = {
             "anime": "Anime details and ratings come from MyAnimeList or AniList. The cover source can be chosen above.",
             "film": "Movie details (year, ratings, age rating, genres) come from Jellyfin. Posters use Jellyfin's "
@@ -1629,9 +1631,18 @@ class StatusWindow:
         }
         self.source_text.configure(text=descriptions[kind])
         if kind == "anime":
-            self.source_order.pack(fill="x", pady=(3, 0))
+            self.source_order.pack(fill="x", pady=(3, 0), before=self.source_cover)
         else:
             self.source_order.pack_forget()
+        self._show_cover_note()
+
+    def _show_cover_note(self) -> None:
+        """Say openly which covers go through another service."""
+        square = self.config.data[self._media_key()].get("cover_vorschau") != "original"
+        self.source_cover.configure(text=(
+            "Covers that do not come from TMDB are cropped to a square by the free service wsrv.nl, so they stay sharp in "
+            "Discord." if square else
+            "Covers are sent as they are, without wsrv.nl. Tall posters look a little blurry in Discord."))
 
     def _update_media_example(self) -> None:
         if getattr(self, "_media_loading", False) or not hasattr(self, "media_example"):
@@ -1805,6 +1816,8 @@ class StatusWindow:
             self._refresh_source_status()
         elif opt.id in ("anzeige.emoji_set", "discord.name"):
             self._update_media_example()
+        elif opt.key == "cover_vorschau":
+            self._show_cover_note()
         self.option_msgs[opt.page].configure(text=f"{opt.label} saved ✓", fg=C["green"])
 
     def _refresh_options(self) -> None:
