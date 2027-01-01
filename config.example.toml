@@ -1,0 +1,542 @@
+# ═══════════════════════════════════════════════════════════════════════════
+#  JellyNeko (=◕ᆽ◕=) – Configuration
+# ═══════════════════════════════════════════════════════════════════════════
+#
+#  This file controls everything shown in Discord.
+#  Save your changes and JellyNeko reloads them within a few seconds, without
+#  restarting. Errors (such as typos) appear on the Status page.
+#
+#  TOML basics:
+#    - Text goes in "quotes"; numbers do not. Use true/false for on/off.
+#    - Lists use square brackets, for example: ["Anime", "Movies"]
+#
+#  Keep config.example.toml as the reference copy with all explanations.
+#
+#  Common playback options are also available in Settings → Playback.
+#
+#  Sections:
+#    [jellyfin] [discord]               Connections and playback behavior
+#    [media_types]                      Media type assigned to each library
+#    [display] [hover] [images]         Shared display settings
+#    [notifications]                    Messages when something is not found
+#    [anime] [movie] [tv]               Per-type lines, links, and buttons
+#    [emoji_sets.…]                     Emoji sets
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  JELLYFIN – server and shared libraries
+# ───────────────────────────────────────────────────────────────────────────
+[jellyfin]
+
+# The guided setup fills in your server and account. To change them, run it again in
+# Settings → General, or open Settings → Connections.
+# Credentials are encrypted in credentials.dat.
+# You can also enter credentials here, for example api_key = "…". JellyNeko
+# encrypts the value on reload and removes it from this file.
+
+# Only show playback from this device (case-insensitive).
+# Leave empty to include all your devices (PC, phone, TV, etc.).
+# The device name appears on the Status page while something is playing.
+device = ""
+
+# Only these Jellyfin libraries are shared. Everything else stays private.
+# An empty list [] shares nothing. Select libraries in Settings → Libraries.
+libraries = []
+# Example:
+# libraries = ["Anime", "Anime Movies", "Movies", "TV Shows", "Cartoons"]
+
+# Polling interval in seconds. 3 is a good starting value.
+check_interval = 3
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  DISCORD – how your activity appears
+# ───────────────────────────────────────────────────────────────────────────
+[discord]
+
+# JellyNeko comes with its own Discord application. To use yours, enter its
+# Application ID in Settings → Connections. The application name appears after
+# "Watching"; you can override it below with "name".
+
+# Custom name instead of the application name. It appears in friends' activity
+# feeds and on the card. Uses the same placeholders as the text lines above.
+#   ""                → app name from the Developer Portal
+#   "{title}"         → Frieren
+#   ["{title}", "{episode_label}"] → Frieren • S02E03 (movies show only the title)
+# A list lets a movie keep its title when the episode placeholder is empty.
+# Override per type with [movie.discord], for example name = "🍿 {title}".
+name = ""
+
+# Activity verb: "watching", "playing" or "listening".
+activity_type = "watching"
+
+# What appears under your name in member and friend lists. "Now playing"
+# always uses "name" above.
+#   "name"    → the activity name
+#   "line_1"  → the media type's first text line
+#   "line_2"  → the media type's second text line
+status_text = "name"
+
+# Whether to keep showing playback while paused.
+show_when_paused = true
+
+# Hide the activity after this many minutes paused. It returns on resume.
+# 0 = never hide.
+hide_pause_after = 20
+
+# Smooth episode transitions: between episodes, Jellyfin briefly reports that nothing is playing.
+# Keep the last activity visible for this many seconds. If the next episode starts in time,
+# Discord switches directly to it without briefly clearing the activity. This also helps
+# when the server briefly stops responding.
+# When playback stops, the activity disappears after the same delay.
+# 0 = off (clear the activity immediately).
+episode_change_delay = 15
+
+# Detect playback speed (1.25x, 1.5x, 2x, etc.) so the progress bar stays accurate.
+# Jellyfin does not report playback speed, so JellyNeko measures it. If you change speed
+# during an episode, Discord may take about 20–30 seconds to reflect the change.
+# The bar then shows real time: a 24-minute episode at 1.5x shows a 16:00 duration.
+# false = always show the bar as if playback were at 1x.
+detect_speed = true
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  MEDIA TYPES – classify each library as anime, movie, or TV show
+# ───────────────────────────────────────────────────────────────────────────
+#
+#  Each type has its own metadata source, text lines, links, and buttons
+#  (see [anime], [movie], and [tv] below):
+#
+#    "anime"  Cover, rating, year, and episode count from MAL/AniList (per season),
+#             special matching, notifications, and AniList + MAL buttons.
+#    "movie"  Jellyfin metadata (title, year, rating, genres, and age rating),
+#             TMDB poster, IMDb + Letterboxd buttons.
+#    "tv"     Jellyfin metadata, season poster (or series poster), episode count
+#             from your library, IMDb + TMDB buttons. Use for cartoons too.
+#
+#  For "movie" and "tv", JellyNeko never queries MAL/AniList, even if a Jellyfin
+#  plugin adds an AniList ID. Jellyfin supplies the poster; no extra API key is needed.
+#
+#  If a library is not listed here, JellyNeko guesses from its name and content.
+#  Set the type in Settings → Libraries (the selection beside each library).
+#  Library names containing spaces must be in "quotes".
+[media_types]
+# "Anime" = "anime"
+# "Anime Movies" = "anime"
+# "Movies" = "movie"
+# "TV Shows" = "tv"
+# "Cartoons" = "tv"
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  DISPLAY – text line appearance (shared by all media types)
+# ───────────────────────────────────────────────────────────────────────────
+#
+#  Discord shows two text lines under the activity name:
+#    line_1  = the bold line (title)
+#    line_2  = the line below it
+#  Discord adds the progress bar automatically. Each media type defines its
+#  own line content in [anime], [movie], or [tv] below.
+#
+#  Each line is a list of parts joined by the separator.
+#  If a part has no value (for example, no rating was found), only that part is
+#  omitted. This avoids stray text such as "⭐ " and doubled separators.
+#
+#
+#  ── All placeholders ──────────────────────────────────────────────────────
+#    {title}        Series or movie title (as in Jellyfin). For anime specials with their own
+#                   MAL/AniList entry: "Series: Special", e.g. Rent-a-Girlfriend: Date Movie
+#    {series}        Series name only, including for specials
+#    {special}      Special name, e.g. Date Movie (anime only; empty for regular episodes)
+#    {episode_title}  Episode title (truncated to max_episode_title characters)
+#                   (empty if it only repeats the series/special and number,
+#                   e.g. "Kanokari Call 2 22" or "Episode 5")
+#    {full_episode_title}  Full episode title, never truncated
+#    {season}      Season number             → 2
+#    {episode}        Episode number            → 3
+#    {episode_count}       Episode count for the season in Jellyfin → 22
+#                   (also for anime when MAL/AniList splits it into "Part 1/Part 2")
+#    {episode_counter}      Formatted episode count → " (3 of 12)" (see episode_count_format)
+#    {episode_label}      S02E03; for specials, "Special" (or "Special 28" if no other
+#                   number is available). Empty for movies.
+#    {episode:02}     Episode number padded to two digits → 03 (works with any number: {season:02})
+#    {year}         Season or movie year (anime: MAL/AniList; otherwise Jellyfin)
+#    {rating}       Season or movie rating; see rating_style for formatting
+#                   (anime: MAL/AniList; movie/TV: Jellyfin, usually from TMDB)
+#    {critic_rating}     Rotten Tomatoes critic score, e.g. 68% (usually movies only)
+#    {age_rating}          Age rating, e.g. PG-13 or TV-MA
+#    {genres}       Genres (Jellyfin, otherwise MAL/AniList), up to "max_genres" items
+#    {studio}       Studio, e.g. MADHOUSE
+#    {library}   Jellyfin library name
+#    {device}       Device used for playback
+#    {position}     Current position, e.g. 8:24
+#    {duration}       Total duration, e.g. 24:00 (1:52:10 for movies)
+#    {speed}        Playback speed, e.g. 1.5x (empty at 1x, so the part is omitted)
+#    {cover}        Link to the full-size cover image
+#    {emoji.NAME}   Emoji from the selected emoji set, e.g. {emoji.episode}
+#
+#  ── Links (for buttons and [TYPE.links]) ───────────────────────────────────
+#    {mal_url}         MyAnimeList page          (anime only)
+#    {anilist_url}     AniList page              (anime only)
+#    {imdb_url}        IMDb page                 (movie or TV)
+#    {tmdb_url}        TMDB page                 (movie or TV)
+#    {tvdb_url}        TheTVDB page              (when Jellyfin knows the TVDB ID)
+#    {letterboxd_url}  Letterboxd page           (movies only)
+#    If Jellyfin does not know an ID, the link is unavailable and its button is omitted.
+#
+[display]
+
+# Which emoji set to use (see the bottom). You can add your own sets.
+emoji_set = "standard"
+
+# Text placed between parts. Include any spaces you want.
+separator = " • "
+
+# Rating format: "number" → 8.7    "percent" → 87%    "out_of_ten" → 8.7/10
+rating_style = "number"
+
+# Maximum number of genres shown in {genres}.
+max_genres = 2
+
+# Truncate long episode titles to this many characters (using "…") so the rest of the
+# line remains visible. 0 = never truncate.
+max_episode_title = 20
+
+# Episode counter {episode_counter}, e.g. " (3 of 12)". For anime, the episode count comes
+# from MAL/AniList for the season; for TV shows, it comes from your library.
+# If the count is unknown, nothing is shown.
+# false = disable the counter (then {episode_counter} is empty).
+show_episode_count = true
+# Counter format. {episode} = current episode; {episode_count} = episodes in the season.
+# Examples: " ({episode}/{episode_count})"   " • Episode {episode} of {episode_count}"
+episode_count_format = " ({episode} of {episode_count})"
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  HOVER – text shown when the mouse is over an item (shared by all types)
+# ───────────────────────────────────────────────────────────────────────────
+#  All placeholders above work here too, e.g. "{title} (=◕ᆽ◕=)".
+#  Discord allows 2–128 characters. To customize by type, use [movie.hover] (see below).
+[hover]
+cover = "Click me"       # shown over the cover
+play  = "Play"           # shown over the small ▶ icon
+pause = "Pause"          # shown over the small ⏸ icon
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  IMAGES (shared by all media types)
+# ───────────────────────────────────────────────────────────────────────────
+#  Covers are selected automatically: anime uses the source in [anime] for the season;
+#  movies and TV shows use the TMDB poster provided through your Jellyfin server.
+#  Use an image URL (https://…) OR the name of an
+#  "Art Asset" uploaded under Rich Presence in the Developer Portal.
+[images]
+
+# Image to use when no cover is found. Empty = Discord shows the app icon.
+cover_fallback = ""
+
+# Small icon at the bottom right of the cover.
+play_icon  = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/25b6.png"
+pause_icon = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/23f8.png"
+# Example using custom Art Assets from the Developer Portal:
+# play_icon  = "play"
+# pause_icon = "pause"
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  NOTIFICATIONS – when an anime, movie, show or episode is not found
+# ───────────────────────────────────────────────────────────────────────────
+#  For movies and TV shows, JellyNeko checks what Jellyfin found. For anime, whether
+#  a series, special, or movie matches a MAL/AniList entry and reports problems:
+#    - in the Problems page, with title, episode, file, Jellyfin ID, provider IDs,
+#      candidate matches, and repair details. Copy exports the full report.
+#    - as a Windows notification and sound (configured below)
+#    - in not_found.log
+#  NFO metadata is read by Jellyfin during a library scan and exposed through
+#  ProviderIds; JellyNeko reads those IDs from Jellyfin's API. A resolved item
+#  clears its notice. Change notification settings in Settings → Notifications.
+#
+#  windows        true/false – show a Windows notification
+#  sound          "off"        no sound
+#                 "ping"       short ping
+#                 "standard"   standard Windows notification sound
+#                 "alert"      Windows alert sound
+#                 custom .wav file; single quotes preserve backslashes:
+#                 sound = 'C:\Users\YOU\Music\nyan.wav'
+#  extra_notes    true = also notify about informational notices; false = show
+#                 these notices in the window only and notify about errors only.
+[notifications]
+windows = true
+sound = "ping"
+extra_notes = false
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+#  MEDIA TYPES – what appears in Discord for anime, movies, and TV shows
+# ═══════════════════════════════════════════════════════════════════════════
+#
+#  Each media type has its own independent block here:
+#
+#    line_1                  Bold line
+#    line_2                  Line below it
+#    line_2_paused           Line 2 while paused (the clock shows how long it has
+#                            been paused)
+#    line_2_special          Line 2 for specials (season 0)         ┐ if a variant is
+#    line_2_special_paused   … and while paused                     │ missing, the more
+#    line_2_movie            Line 2 for a movie (e.g. an anime     │ general setting applies:
+#                            movie in an anime library)            │ → line_2_paused
+#    line_2_movie_paused     … and while paused                     ┘ → line_2
+#
+#    [TYPE.links]            What happens when clicking the title, line 2, cover, or ▶/⏸ icon
+#                            Empty ("") = not clickable. A list uses the first available
+#                            link: title = ["{mal_url}", "{imdb_url}"]
+#    [[TYPE.buttons]]        Buttons below the card: label (max. 32 characters) + url.
+#                            Discord shows up to 2. If there are more, the next ones move
+#                            up when a button has no available link.
+#                            To remove all buttons, delete the [[TYPE.buttons]] blocks and
+#                            add buttons = [] to the media type block instead.
+#                            Note: Discord often does not let you click your own buttons,
+#                            but your friends can.
+#
+#  Each media type can override shared settings ([display], [hover], [images], [discord])
+#  by prefixing the section with its type, for example:
+#    [movie.hover]
+#    cover = "🍿 popcorn time"
+#    [tv.display]
+#    emoji_set = "night"
+#    [movie.discord]
+#    name = "🍿 {title}"
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  ANIME – MyAnimeList / AniList
+# ───────────────────────────────────────────────────────────────────────────
+[anime]
+
+# Choose the source for anime covers, ratings, years, and episode counts. The
+# selected source is tried first; the other is used as a fallback if needed.
+# Change this in Settings → Discord display → Main source.
+#     "myanimelist"  → MAL first, AniList fallback (requires a MAL Client ID
+#                      in Settings → Connections; otherwise only AniList is used)
+#     "anilist"      → AniList first, MAL fallback
+# Both {anilist_url} and {mal_url} are available when known.
+source = "myanimelist"
+
+# The Fribb anime ID list is downloaded when needed and checked again after seven days.
+# Turn this off to use only an already cached list, direct IDs, and title search.
+mapping_auto_update = true
+
+# Choose the cover source independently of ratings and episode counts.
+# "primary" uses the main source selected above; alternatives: "myanimelist", "anilist", or "jellyfin".
+# "jellyfin" uses the poster from Jellyfin (TMDB first, then TVDB/Fanart).
+# Change this in Settings → Discord display → Cover source.
+cover_source = "jellyfin"
+
+# Discord cover preview: "original" uses the image directly; "wsrv" asks wsrv.nl
+# for a square 256×256 WebP preview. Clicking the cover still opens the original.
+# If wsrv.nl cannot access an image domain, JellyNeko falls back to the original.
+cover_preview = "wsrv"
+
+# Line 1 (bold):  🎬 Frieren: Beyond Journey’s End
+line_1 = ["{emoji.title} {title}"]
+
+# Line 2:  📺 S02E03 • You are becoming bitter… (3 of 12)
+line_2 = ["{emoji.episode} S{season:02}E{episode:02}", "{episode_title}{episode_counter}"]
+
+# Line 2 while paused:  ⏸️ Paused • S02E03 (3 of 12)
+line_2_paused = ["{emoji.pause} Paused", "S{season:02}E{episode:02}{episode_counter}"]
+
+# Specials (season 0, e.g. OVAs or short episodes like "Date Movie"):  📺 Special • 28/32
+# If the special has its own MAL/AniList entry, its cover, links, and count come from there;
+# {title} becomes "Rent-a-Girlfriend: Date Movie" and {episode} is the number within the special (28, not 128)
+# with {episode_count} as its episode count. Otherwise, the series title and cover are used with no counter.
+# Here, {episode_label} is "Special" instead of S00E28 (the counter already shows the number).
+# To use the previous format: line_2_special = ["{emoji.episode} S{season:02}E{episode:02}", "{episode_title}{episode_counter}"]
+line_2_special = ["{emoji.episode} {episode_label}", "{episode_title}{episode_counter}"]
+line_2_special_paused = ["{emoji.pause} Paused", "{episode_label}{episode_counter}"]
+
+# Anime movies (for example, in "Anime Movies"):  📅 2025 • ⭐ 8.4 • 🎭 Animation, Action
+line_2_movie = ["{emoji.year} {year}", "{emoji.rating} {rating}", "{emoji.genres} {genres}"]
+line_2_movie_paused = ["{emoji.pause} Paused", "{position} / {duration}"]
+
+# ── Try these examples (remove the leading # and comment out the line above) ──
+#
+# With studio:             📺 S02E03 • 🏢 MADHOUSE • ⭐ 8.7
+# line_2 = ["{emoji.episode} S{season:02}E{episode:02}", "{emoji.studio} {studio}", "{emoji.rating} {rating}"]
+#
+# With year and rating:     📺 S02E03 • 📅 2026 • ⭐ 8.7
+# line_2 = ["{emoji.episode} S{season:02}E{episode:02}", "{emoji.year} {year}", "{emoji.rating} {rating}"]
+#
+# With speed (shown only when not 1x):   📺 S02E03 • You are becoming bitter… • ⏩ 1.5x
+# line_2 = ["{emoji.episode} S{season:02}E{episode:02}", "{episode_title}{episode_counter}", "⏩ {speed}"]
+#
+# Title with year:          🎬 Frieren (2026)
+# line_1 = ["{emoji.title} {title} ({year})"]
+#
+# Year and rating when hovering over the cover:
+# [anime.hover]
+# cover = ["Click me", "{emoji.year} {year}", "{emoji.rating} {rating}"]
+#
+# Note: Discord truncates long lines on the card with "…". 3–4 parts usually fit well.
+
+[anime.links]
+title = "{mal_url}"          # Click line 1 (title) → MyAnimeList page
+line_2 = ""                 # Click line 2
+cover = "{cover}"            # Click the cover → full-size image in your browser
+play_pause_icon = ""         # Click the small ▶/⏸ icon
+# Examples:
+# title = "{anilist_url}"    # Title → AniList instead of MAL
+# cover = "{anilist_url}"    # Cover → AniList page instead of full-size image
+
+[[anime.buttons]]
+label = "AniList"
+url = "{anilist_url}"
+
+[[anime.buttons]]
+label = "MyAnimeList"
+url = "{mal_url}"
+
+# Fallback button if an anime has no MAL/AniList entry (moves up when needed):
+# [[anime.buttons]]
+# label = "IMDb"
+# url = "{imdb_url}"
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  MOVIE – metadata from Jellyfin, poster from TMDB
+# ───────────────────────────────────────────────────────────────────────────
+[movie]
+
+# Line 1 (bold):  🎬 The Incredible Hulk
+line_1 = ["{emoji.title} {title}"]
+
+# Line 2:  📅 2008 • ⭐ 6.3 • 🎭 Science Fiction, Action
+line_2 = ["{emoji.year} {year}", "{emoji.rating} {rating}", "{emoji.genres} {genres}"]
+
+# Line 2 while paused:  ⏸️ Paused • 47:12 / 1:52:10
+line_2_paused = ["{emoji.pause} Paused", "{position} / {duration}"]
+
+# ── Examples ──
+# With age rating:         📅 2008 • ⭐ 6.3 • PG-13
+# line_2 = ["{emoji.year} {year}", "{emoji.rating} {rating}", "{age_rating}"]
+#
+# With critic rating:      📅 2008 • ⭐ 6.3 • 🍅 68 %
+# line_2 = ["{emoji.year} {year}", "{emoji.rating} {rating}", "🍅 {critic_rating}"]
+#
+# Title with year:          🎬 The Incredible Hulk (2008)
+# line_1 = ["{emoji.title} {title} ({year})"]
+
+[movie.links]
+title = "{letterboxd_url}"   # Click the title → Letterboxd
+line_2 = ""
+cover = "{cover}"            # Click the cover → full-size poster
+play_pause_icon = ""
+# Example:
+# title = "{imdb_url}"
+
+[[movie.buttons]]
+label = "IMDb"
+url = "{imdb_url}"
+
+[[movie.buttons]]
+label = "Letterboxd"
+url = "{letterboxd_url}"
+
+# Alternative:
+# [[movie.buttons]]
+# label = "TMDB"
+# url = "{tmdb_url}"
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  TV SHOW – metadata from Jellyfin, season poster (also for cartoons)
+# ───────────────────────────────────────────────────────────────────────────
+#  {episode_count} / {episode_counter} count episodes in the season from your library.
+[tv]
+
+# Line 1 (bold):  🎬 South Park
+line_1 = ["{emoji.title} {title}"]
+
+# Line 2:  📺 S03E01 • Rainforest, Rainfore… (1 of 17)
+line_2 = ["{emoji.episode} S{season:02}E{episode:02}", "{episode_title}{episode_counter}"]
+line_2_paused = ["{emoji.pause} Paused", "S{season:02}E{episode:02}{episode_counter}"]
+
+# Specials (season 0):  📺 Special • Episode title
+line_2_special = ["{emoji.episode} {episode_label}", "{episode_title}{episode_counter}"]
+line_2_special_paused = ["{emoji.pause} Paused", "{episode_label}{episode_counter}"]
+
+# Movie in a TV show library:
+line_2_movie = ["{emoji.year} {year}", "{emoji.rating} {rating}", "{emoji.genres} {genres}"]
+line_2_movie_paused = ["{emoji.pause} Paused", "{position} / {duration}"]
+
+# ── Example ──
+# With series rating:    📺 S03E01 • ⭐ 8.4 • 📅 1999
+# line_2 = ["{emoji.episode} S{season:02}E{episode:02}", "{emoji.rating} {rating}", "{emoji.year} {year}"]
+
+[tv.links]
+title = "{imdb_url}"         # Click the title → IMDb
+line_2 = ""
+cover = "{cover}"
+play_pause_icon = ""
+
+[[tv.buttons]]
+label = "IMDb"
+url = "{imdb_url}"
+
+[[tv.buttons]]
+label = "TMDB"
+url = "{tmdb_url}"
+
+# Alternative:
+# [[tv.buttons]]
+# label = "TheTVDB"
+# url = "{tvdb_url}"
+
+
+# ───────────────────────────────────────────────────────────────────────────
+#  EMOJI-SETS
+# ───────────────────────────────────────────────────────────────────────────
+#  Use them in text lines with {emoji.NAME}, e.g. {emoji.episode}.
+#  Available names: title, episode, year, rating, genres, studio, pause.
+#  You can create your own set in Settings → Discord display → Advanced display settings.
+#  By hand: copy a block and change its name (e.g. [emoji_sets.custom])
+#  then set emoji_set = "custom" above. Custom names also work,
+#  e.g. cat = "(=◕ᆽ◕=)" → {emoji.cat}
+#  To use a different set per type: [movie.display] with emoji_set = "night"
+
+[emoji_sets.standard]
+title  = "🎬"
+episode  = "📺"
+year   = "📅"
+rating = "⭐"
+genres = "🎭"
+studio = "🏢"
+pause  = "⏸️"
+
+[emoji_sets.anime]
+title  = "🍥"
+episode  = "🎞️"
+year   = "🗓️"
+rating = "🌟"
+genres = "🎐"
+studio = "🎨"
+pause  = "💤"
+
+[emoji_sets.cute]
+title  = "🌸"
+episode  = "💫"
+year   = "🎀"
+rating = "⭐"
+genres = "💮"
+studio = "🧸"
+pause  = "🫧"
+
+[emoji_sets.night]
+title  = "🌙"
+episode  = "🔮"
+year   = "🕰️"
+rating = "✨"
+genres = "🌌"
+studio = "🏯"
+pause  = "🌑"
