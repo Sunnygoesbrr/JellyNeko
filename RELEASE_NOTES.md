@@ -1,6 +1,12 @@
 # JellyNeko release notes
 
-## First public version
+## 1.0.1
+
+- The version is shown at the bottom right of the window, with a check mark if it is the newest one and an exclamation mark if there is a new one.
+- JellyNeko searches for a new version when it starts and every day at 15:00. You can choose another time or turn this off under **Settings → General**.
+- Dialogs and help texts now open on the same monitor as the window, also if that monitor is to the left of the main one.
+
+## 1.0.0 (first public version)
 
 - Shows anime, movies and TV shows from Jellyfin on Discord, with cover, episode, progress and links.
 - Guided setup: finds Jellyfin in your home network or connects to a server elsewhere. A normal Jellyfin account is enough.
