@@ -1,5 +1,9 @@
 # JellyNeko release notes
 
+## 1.0.2
+
+- New button **Check for updates** under **Settings → General**. It searches for a new version at once.
+
 ## 1.0.1
 
 - The version is shown at the bottom right of the window, with a check mark if it is the newest one and an exclamation mark if there is a new one.

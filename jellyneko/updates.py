@@ -13,7 +13,7 @@ import requests
 
 from . import prefs
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 REPOSITORY = "Sunnygoesbrr/JellyNeko"
 DOWNLOAD_URL = f"https://github.com/{REPOSITORY}/releases/latest"
 LATEST_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
