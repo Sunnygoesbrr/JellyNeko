@@ -234,7 +234,7 @@ class App:
     def _on_update(self, version: str) -> None:
         """Only shown in the window: no notification, no change to the tray icon. "" means up to date."""
         if prefs.get("check_updates", True) is not False:
-            if version:
+            if version and version != self.window.update_version:
                 log.info("JellyNeko %s is available.", version)
             self.window.update_version = version
 

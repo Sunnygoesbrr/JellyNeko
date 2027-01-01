@@ -39,18 +39,39 @@ class CheckTest(unittest.TestCase):
     def test_found_offline_and_off(self):
         found, wait = self.check(return_value=answer(data={"tag_name": "v99.0.0"}))
         found.assert_called_once_with("99.0.0")
-        self.assertIsNone(wait)
+        self.assertEqual(wait, updates.INTERVAL)
         found, wait = self.check(return_value=answer(data={"tag_name": "v0.0.1"}))
         found.assert_called_once_with("")   # up to date
-        self.assertIsNone(wait)
+        self.assertEqual(wait, updates.INTERVAL)
         found, wait = self.check(return_value=answer(404))
         found.assert_not_called()           # nothing is claimed without an answer
         for failure in ({"side_effect": requests.ConnectionError()}, {"return_value": answer(403)}):
             found, wait = self.check(**failure)
             found.assert_not_called()
             self.assertEqual(wait, updates.RETRY)
-        self.check(allowed=False)
+        self.assertIsNone(self.check(allowed=False)[1])
         self.get.assert_not_called()
+
+    def test_pause_counts_sleep_and_can_be_ended(self):
+        check = updates.UpdateCheck(mock.Mock())
+        check._wake = mock.Mock()
+        check._wake.wait.return_value = False
+        # 10 minutes pass, then the PC sleeps for two days
+        with mock.patch.object(updates.time, "time", side_effect=[0, 0, 600, 600 + 48 * 3600]):
+            check._pause(updates.INTERVAL)
+        self.assertEqual(check._wake.wait.call_count, 2)
+        for seconds in (updates.INTERVAL, None):   # the setting was turned on again
+            check._wake.reset_mock()
+            check._wake.wait.return_value = True
+            check._pause(seconds)
+            check._wake.clear.assert_called_once()
+
+    def test_asks_again_after_a_day(self):
+        check = updates.UpdateCheck(mock.Mock())
+        with mock.patch.object(check, "check", side_effect=[updates.INTERVAL, updates.INTERVAL, KeyboardInterrupt]), \
+                mock.patch.object(check, "_pause") as pause, self.assertRaises(KeyboardInterrupt):
+            check.run()
+        self.assertEqual(pause.call_args_list, [mock.call(updates.INTERVAL)] * 2)
 
     def test_no_notification(self):
         saved = {}

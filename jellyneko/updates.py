@@ -6,6 +6,7 @@ A new release needs VERSION below and a GitHub release tagged with the same numb
 import logging
 import re
 import threading
+import time
 
 import requests
 
@@ -15,6 +16,7 @@ VERSION = "1.0.0"
 REPOSITORY = "Sunnygoesbrr/JellyNeko"
 DOWNLOAD_URL = f"https://github.com/{REPOSITORY}/releases/latest"
 LATEST_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
+INTERVAL = 24 * 3600
 RETRY = 3600   # no internet, for example right after Windows started
 
 log = logging.getLogger(__name__)
@@ -43,7 +45,7 @@ def newer_version() -> str | None:
 
 
 class UpdateCheck(threading.Thread):
-    """Asks GitHub once when JellyNeko starts. `found` is called in this thread with
+    """Asks GitHub when JellyNeko starts and then once a day. `found` is called in this thread with
     the newer version, or "" if this is the newest one."""
 
     def __init__(self, found) -> None:
@@ -53,11 +55,18 @@ class UpdateCheck(threading.Thread):
 
     def run(self) -> None:
         while True:
-            self._wake.wait(self.check())
-            self._wake.clear()
+            self._pause(self.check())
+
+    def _pause(self, seconds: float | None) -> None:
+        """Wait, but not longer than needed: a long timer would stand still while the PC sleeps."""
+        start = time.time()
+        while seconds is None or 0 <= time.time() - start < seconds:
+            if self._wake.wait(None if seconds is None else 600):
+                self._wake.clear()
+                return
 
     def check(self) -> float | None:
-        """One check; returns the seconds until the next try, or None if none is needed."""
+        """One check; returns the seconds until the next try, or None if checks are turned off."""
         if prefs.get("check_updates", True) is False:
             return None
         try:
@@ -67,7 +76,7 @@ class UpdateCheck(threading.Thread):
             return RETRY
         if version is not None:
             self.found(version)
-        return None
+        return INTERVAL
 
     def wake(self) -> None:
         """Check again, for example after the setting was turned on."""

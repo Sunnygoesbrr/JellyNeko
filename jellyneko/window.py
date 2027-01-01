@@ -1226,8 +1226,8 @@ class StatusWindow:
         self.updates_var = tk.BooleanVar(value=prefs.get("check_updates", True) is not False)
         ttk.Checkbutton(updates, text="Tell me about new versions", style="Panel.TCheckbutton",
                         variable=self.updates_var, takefocus=False, command=self._set_updates).pack(anchor="w")
-        label(updates, f"You have JellyNeko {VERSION}. JellyNeko asks GitHub when it starts and never downloads an "
-                       "update by itself.", fg="dim", bg="panel", font=FONT_SMALL, wraplength=480).pack(fill="x", pady=(2, 0))
+        label(updates, f"You have JellyNeko {VERSION}. JellyNeko asks GitHub when it starts and then once a day. "
+                       "It never downloads an update by itself.", fg="dim", bg="panel", font=FONT_SMALL, wraplength=480).pack(fill="x", pady=(2, 0))
 
         guide = card(frame, "Setup")
         guide.pack(fill="x", pady=(0, 8))
