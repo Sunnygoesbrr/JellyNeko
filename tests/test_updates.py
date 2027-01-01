@@ -139,6 +139,22 @@ class WindowTest(test_options.OptionsTest):
         self.window._refresh_status(self.window.worker.status)
         self.assertFalse(self.window.update_bar.winfo_manager())
 
+    def test_check_button(self):
+        window = self.window
+        for answer_, shown, state in (("9.1.0", "JellyNeko 9.1.0 is available.", "9.1.0"),
+                                      ("", "You have the newest version.", ""),
+                                      (requests.ConnectionError(), "GitHub could not be reached. Try again later.", ""),
+                                      (None, "GitHub could not be reached. Try again later.", "")):
+            with self.subTest(shown), mock.patch("jellyneko.window.newer_version", side_effect=[answer_]):
+                window.update_button.invoke()
+                limit = time.monotonic() + 5
+                while str(window.update_button.cget("state")) == "disabled" and time.monotonic() < limit:
+                    self.root.update()
+                    time.sleep(0.01)
+                self.assertEqual(window.update_result.cget("text"), shown)
+                self.assertEqual(window.update_version, state)   # a failed search changes nothing
+                self.assertEqual(str(window.update_button.cget("state")), "normal")
+
     def test_daily_search_settings(self):
         saved = {}
         window, window_prefs = self.window, mock.patch("jellyneko.window.prefs")

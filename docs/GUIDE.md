@@ -51,7 +51,7 @@ When there is a new version, the Status page shows a line with the button **Open
 2. Right-click the cat in the tray and choose **Quit**.
 3. Copy the new files into your JellyNeko folder and replace the old ones. Your settings stay.
 
-JellyNeko searches when it starts and every day at 15:00. If the PC was asleep at that time, it searches after waking up. Under **Settings → General** you can choose another time, turn off the daily search, or turn off **Tell me about new versions** completely.
+JellyNeko searches when it starts and every day at 15:00. If the PC was asleep at that time, it searches after waking up. Under **Settings → General** you can search at once with **Check for updates**, choose another time, turn off the daily search, or turn off **Tell me about new versions** completely.
 
 ## Change what Discord shows
 

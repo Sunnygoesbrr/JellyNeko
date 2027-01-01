@@ -44,7 +44,7 @@ from .setup_wizard import SetupWizard
 from .server_url import normalize_server_url
 from .template import ENGLISH_PLACEHOLDERS, EmojiSet, english_template_text, render_line
 from .theme import C, FONT, FONT_BOLD, FONT_EMOJI, FONT_MONO, FONT_SMALL
-from .updates import DOWNLOAD_URL, VERSION, daily_time
+from .updates import DOWNLOAD_URL, VERSION, daily_time, newer_version
 
 PAGES = (("status", "Status"), ("zuordnung", "Problems"),
          ("einstellungen", "Settings"), ("protokoll", "Log"))
@@ -1243,6 +1243,13 @@ class StatusWindow:
         self.time_box.bind("<<ComboboxSelected>>", lambda _e: (self._set_update_time(), self.time_box.selection_clear()))
         self.time_box.pack(side="left", padx=(6, 0))
         self._show_update_time()
+        row = tk.Frame(updates, bg=C["panel"])
+        row.pack(fill="x", pady=(8, 0))
+        self.update_button = ttk.Button(row, text="Check for updates", style="Panel.TButton", takefocus=False,
+                                        command=self._check_updates)
+        self.update_button.pack(side="left")
+        self.update_result = label(row, "", fg="muted", bg="panel", font=FONT_SMALL)
+        self.update_result.pack(side="left", padx=(10, 0))
         label(updates, f"You have JellyNeko {VERSION}. JellyNeko also searches once when it starts. It never downloads "
                        "an update by itself.", fg="dim", bg="panel", font=FONT_SMALL, wraplength=480
               ).pack(fill="x", pady=(6, 0))
@@ -1266,6 +1273,37 @@ class StatusWindow:
         label(files, "Advanced display templates, hover text, links and buttons are in config.toml. "
                      "Saved changes take effect without restarting.",
               fg="dim", bg="panel", font=FONT_SMALL, wraplength=480).pack(fill="x", pady=(6, 0))
+
+    def _check_updates(self) -> None:
+        """Search now, in the background. Works even if the automatic search is turned off."""
+        self.update_button.configure(state="disabled")
+        self.update_result.configure(text="Searching…", fg=C["muted"])
+        result: dict = {}
+
+        def search() -> None:
+            try:
+                result["version"] = newer_version()
+            except (requests.RequestException, ValueError):
+                pass   # no version: shown as not reachable below
+
+        thread = threading.Thread(target=search, daemon=True)
+        thread.start()
+
+        def collect() -> None:
+            if thread.is_alive():
+                self.root.after(100, collect)
+                return
+            self.update_button.configure(state="normal")
+            version = result.get("version")
+            if version is None:
+                self.update_result.configure(text="GitHub could not be reached. Try again later.", fg=C["amber"])
+                return
+            self.update_version = version
+            self.update_result.configure(text=f"JellyNeko {version} is available." if version else
+                                         "You have the newest version.", fg=C["amber"] if version else C["green"])
+            self._show_version()
+
+        collect()
 
     def _set_updates(self) -> None:
         prefs.set("check_updates", self.updates_var.get())
