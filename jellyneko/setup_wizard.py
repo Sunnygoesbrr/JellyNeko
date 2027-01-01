@@ -10,7 +10,7 @@ from tkinter import ttk
 
 import requests
 
-from . import arten, connect, theme
+from . import arten, connect, screen, theme
 from .connect import CodeExpired, ConnectError
 from .jellyfin import JellyfinClient
 from .theme import C, FONT, FONT_BOLD, FONT_SMALL
@@ -46,7 +46,7 @@ class SetupWizard(tk.Toplevel):
         self.update_idletasks()
         top = root.winfo_toplevel()
         x = top.winfo_rootx() + (top.winfo_width() - WIDTH) // 2
-        self.geometry(f"+{max(0, x)}+{max(0, top.winfo_rooty() + 60)}")
+        screen.place(self, x, top.winfo_rooty() + 60, near=top)
         self.deiconify()
         theme.dark_titlebar(self)
         self.grab_set()

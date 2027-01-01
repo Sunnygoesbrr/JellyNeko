@@ -3,7 +3,7 @@
 import tkinter as tk
 from tkinter import ttk
 
-from . import theme
+from . import screen, theme
 from .theme import C, FONT, FONT_SMALL, FONT_TITLE
 
 
@@ -62,7 +62,7 @@ def ask(parent: tk.Misc, title: str, message: str, buttons: list[tuple[str, obje
     top = parent.winfo_toplevel()
     x = top.winfo_rootx() + (top.winfo_width() - window.winfo_reqwidth()) // 2
     y = top.winfo_rooty() + (top.winfo_height() - window.winfo_reqheight()) // 3
-    window.geometry(f"+{max(0, x)}+{max(0, y)}")
+    screen.place(window, x, y, near=top)
     window.deiconify()
     theme.dark_titlebar(window)
     window.grab_set()

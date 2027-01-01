@@ -30,7 +30,7 @@ from PIL import Image, ImageOps, ImageTk
 
 import requests
 
-from . import arten, autostart, backup, dialogs, prefs, status_icons, theme
+from . import arten, autostart, backup, dialogs, prefs, screen, status_icons, theme
 from .apitest import run_all
 from .config import APP_DIR, CACHE_DIR, CONFIG_PATH, LOG_PATH, MISSING_LOG_PATH
 from .emoji_editor import EmojiEditor
@@ -112,6 +112,7 @@ def help_button(parent, title: str, explanation: str, targets: list[tk.Widget] |
         for row in targets or ():
             _set_highlight(row, True)
         popup = tk.Toplevel(badge)
+        popup.withdraw()   # show it only at its final place
         popup.wm_overrideredirect(True)
         popup.attributes("-topmost", True)
         popup.configure(bg=C["accent"], padx=1, pady=1)
@@ -123,9 +124,10 @@ def help_button(parent, title: str, explanation: str, targets: list[tk.Widget] |
         # Below the mark and right-aligned, so the highlighted setting stays visible.
         x = badge.winfo_rootx() + badge.winfo_width() - popup.winfo_reqwidth()
         y = badge.winfo_rooty() + badge.winfo_height() + 8
-        if y + popup.winfo_reqheight() > badge.winfo_screenheight() - 8:
+        if y + popup.winfo_reqheight() > screen.work_area(badge)[3] - 8:
             y = badge.winfo_rooty() - popup.winfo_reqheight() - 8
-        popup.geometry(f"+{max(0, x)}+{max(0, y)}")
+        screen.place(popup, x, y, near=badge)
+        popup.deiconify()
 
     badge.bind("<Enter>", show)
     badge.bind("<Leave>", hide)
@@ -151,14 +153,13 @@ def hover_text(widget: tk.Widget, get_text) -> None:
         if popup is not None or not message:
             return
         popup = tk.Toplevel(widget)
+        popup.withdraw()   # show it only at its final place
         popup.wm_overrideredirect(True)
         popup.configure(bg=C["accent"], padx=1, pady=1)
         label(popup, message, bg="panel", padx=9, pady=7, wraplength=320).pack()
         popup.update_idletasks()
-        x = min(widget.winfo_rootx() + widget.winfo_width() + 8,
-                widget.winfo_screenwidth() - popup.winfo_reqwidth() - 8)
-        y = min(widget.winfo_rooty(), widget.winfo_screenheight() - popup.winfo_reqheight() - 8)
-        popup.geometry(f"+{max(0, x)}+{max(0, y)}")
+        screen.place(popup, widget.winfo_rootx() + widget.winfo_width() + 8, widget.winfo_rooty(), near=widget)
+        popup.deiconify()
 
     widget.bind("<Enter>", show, add="+")
     widget.bind("<Leave>", hide, add="+")
@@ -617,6 +618,8 @@ class StatusWindow:
             return
         window = tk.Toplevel(self.root)
         window.title("Cover")
+        screen.place(window, self.root.winfo_rootx() + 40, self.root.winfo_rooty() + 40, near=self.root,
+                     size=(self._cover_full.width + 40, self._cover_full.height + 64))
         window.configure(bg=C["bg"])
         picture = ImageTk.PhotoImage(self._cover_full)
         view = label(window, "", bg="bg", anchor="center", image=picture)
@@ -748,6 +751,7 @@ class StatusWindow:
         popup.title(f"Details — {problem.series}")
         popup.configure(bg=C["bg"])
         popup.geometry("700x500")
+        screen.place(popup, self.root.winfo_rootx() + 40, self.root.winfo_rooty() + 40, near=self.root, size=(716, 540))
         theme.dark_titlebar(popup)
         details = log_view(popup, 20, wrap="word")
         details.pack(fill="both", expand=True, padx=12, pady=12)

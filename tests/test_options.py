@@ -357,7 +357,7 @@ class OptionsTest(unittest.TestCase):
         buttons = [{"label": "AniList", "url": "https://anilist.co/anime/1"},
                    {"label": "MyAnimeList", "url": "https://myanimelist.net/anime/1"}]
         self.root.deiconify()
-        self.root.geometry("800x720+100+100")
+        self.root.geometry("800x720")
         self.worker._sent = {"details": "Example", "state": "Episode 1", "buttons": buttons,
                              "timestamps": {"start": int((now - 60) * 1000),
                                             "end": int((now + 60) * 1000)}}
