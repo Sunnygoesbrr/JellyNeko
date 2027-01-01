@@ -7,6 +7,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 import tkinter as tk
 from collections import deque
 from logging.handlers import RotatingFileHandler
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import pystray
 
-from . import autostart, prefs, sound, theme
+from . import autostart, leftovers, prefs, sound, theme
 from .config import CONFIG_PATH, LOG_PATH, MISSING_LOG_PATH, ConfigStore
 from .icon import draw_icon
 from .problems import HINT
@@ -34,6 +35,7 @@ MUTEX_NAME = "Local\\JellyNeko.Instance"
 _mutex = None
 SHOW_EVENT = "Local\\JellyNeko.Show"
 NIIF_WARNING, NIIF_NOSOUND = 0x2, 0x10   # Windows-Meldung: Warn-Symbol, ohne Windows-Ton (wir spielen unseren)
+QUIT_LIMIT = 12                           # seconds – after that JellyNeko ends even if something is stuck
 ALERT_DELAY = 1500                        # ms – mehrere neue Meldungen kurz hintereinander = EINE Windows-Meldung
 
 
@@ -87,6 +89,26 @@ def already_running() -> bool:
     return True
 
 
+def end_process(wait: float = 4) -> None:
+    """Give open work (mainly removing the tray icon) a moment, then end for certain.
+
+    Ending Python normally can, very rarely, get stuck while Tkinter and the tray shut down. JellyNeko would then
+    keep running without a window or an icon.
+    """
+    limit = time.monotonic() + wait
+    for thread in threading.enumerate():
+        if thread is not threading.current_thread() and not thread.daemon:
+            thread.join(max(0.0, limit - time.monotonic()))
+    logging.shutdown()
+    os._exit(0)
+
+
+def _force_quit() -> None:
+    time.sleep(QUIT_LIMIT)
+    log.warning("Shutting down took too long; JellyNeko was ended.")
+    os._exit(0)
+
+
 class App:
     def __init__(self, autostarted: bool) -> None:
         self.memory_log = setup_logging()
@@ -129,6 +151,7 @@ class App:
         self.tray.run_detached()
         self.worker.start()
         self.updates.start()
+        threading.Thread(target=leftovers.clean, daemon=True).start()
         threading.Thread(target=self._wait_for_show_signal, daemon=True).start()
 
         if self.config.missing() or not self.config.data["jellyfin"]["bibliotheken"]:
@@ -146,6 +169,7 @@ class App:
 
     def quit(self) -> None:
         log.info("Shutting down…")
+        threading.Thread(target=_force_quit, daemon=True).start()
         self.worker.stop()
         self.worker.join(timeout=5)
         self.tray.stop()
@@ -208,14 +232,10 @@ class App:
             pass
 
     def _on_update(self, version: str) -> None:
-        """A line on the Status page, and one Windows notification per version."""
-        if prefs.get("check_updates", True) is False:
-            return
-        self.window.update_version = version
-        if prefs.get("update_notified") != version:
-            prefs.set("update_notified", version)
+        """Only a line with a button on the Status page: no notification, no change to the tray icon."""
+        if prefs.get("check_updates", True) is not False:
             log.info("JellyNeko %s is available.", version)
-            self._notify(f"JellyNeko {version} is available. Click the cat icon to see where to download it.")
+            self.window.update_version = version
 
     # ---------- Zuordnungs-Meldungen (problems.py) ----------
 

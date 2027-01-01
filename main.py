@@ -4,7 +4,7 @@ import logging
 import sys
 import ctypes
 
-from jellyneko.app import App, already_running
+from jellyneko.app import App, already_running, end_process
 from jellyneko.backup import finish_pending_data_change, migrate_file_names
 from jellyneko.config import APP_DIR
 from jellyneko.startcheck import find_problem
@@ -43,6 +43,7 @@ def main() -> None:
     if pending_error:
         logging.warning("Reset or restore could not finish: %s", pending_error)
     app.run()
+    end_process()
 
 
 if __name__ == "__main__":

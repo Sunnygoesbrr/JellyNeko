@@ -47,8 +47,9 @@ public_files = {
     "config.example.toml": SOURCE / "config.example.toml",
     "README.md": SOURCE / "docs" / "GUIDE.md",   # the front page needs its pictures
     "RELEASE_NOTES.md": SOURCE / "RELEASE_NOTES.md",
+    "LICENSE.txt": SOURCE / "LICENSE",
 }
-# The GitHub archive contains only these four files, never local credentials or cache.
+# The GitHub archive contains only these files, never local credentials or cache.
 RELEASE.mkdir(parents=True, exist_ok=True)
 with ZipFile(RELEASE / "JellyNeko-clean.zip", "w", ZIP_DEFLATED) as archive:
     for name, path in public_files.items():

@@ -39,7 +39,7 @@ class CheckTest(unittest.TestCase):
     def test_found_offline_and_off(self):
         found, wait = self.check(return_value=answer(data={"tag_name": "v99.0.0"}))
         found.assert_called_once_with("99.0.0")
-        self.assertEqual(wait, updates.INTERVAL)
+        self.assertIsNone(wait)
         for failure in ({"side_effect": requests.ConnectionError()}, {"return_value": answer(403)}):
             found, wait = self.check(**failure)
             found.assert_not_called()
@@ -47,15 +47,17 @@ class CheckTest(unittest.TestCase):
         self.check(allowed=False)
         self.get.assert_not_called()
 
-    def test_one_notification_per_version(self):
+    def test_no_notification(self):
         saved = {}
         fake = SimpleNamespace(window=SimpleNamespace(update_version=None), _notify=mock.Mock())
         with mock.patch.object(app.prefs, "get", lambda n, d=None: saved.get(n, d)), \
                 mock.patch.object(app.prefs, "set", saved.__setitem__):
-            for _ in range(2):
-                app.App._on_update(fake, "1.1.0")
-            fake._notify.assert_called_once()
+            app.App._on_update(fake, "1.1.0")
             self.assertEqual(fake.window.update_version, "1.1.0")
+            saved["check_updates"] = False
+            app.App._on_update(fake, "1.2.0")
+            self.assertEqual(fake.window.update_version, "1.1.0")
+            fake._notify.assert_not_called()
 
 
 class WindowTest(test_options.OptionsTest):

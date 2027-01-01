@@ -56,7 +56,7 @@ Choose what Discord shows for each kind of media. The example changes while you 
 - Your settings stay in the JellyNeko folder on your PC. There is no JellyNeko account and no tracking.
 - Your Jellyfin password is sent to your server once and is not saved. Your sign-in is stored encrypted.
 - To find covers and links, JellyNeko contacts your Jellyfin server and, for anime, MyAnimeList or AniList. Covers that do not come from TMDB reach Discord through the free image service wsrv.nl, which crops them so they stay sharp. You can turn this off.
-- JellyNeko asks GitHub once a day whether there is a new version. It never downloads an update by itself, and you can turn this off.
+- JellyNeko asks GitHub when it starts whether there is a new version. It never downloads an update by itself, and you can turn this off.
 - Log files can contain your server address and the titles you watched. Look through them before you share them.
 
 [More about what JellyNeko connects to](docs/GUIDE.md#what-jellyneko-connects-to)
@@ -67,13 +67,23 @@ Choose what Discord shows for each kind of media. The example changes while you 
 2. Right-click the cat in the tray and choose **Quit**.
 3. Delete the JellyNeko folder.
 
+That is all. Your settings, covers and logs are in that folder. While it runs, JellyNeko also uses a temporary folder in Windows and removes it when you quit.
+
+Your Jellyfin server may still list **JellyNeko** as a device. The administrator of the server can remove it there.
+
 ## Help
 
 The [**guide**](docs/GUIDE.md) explains every part of JellyNeko. If something does not work, [open an issue](../../issues) and describe what you did and what happened.
 
+## License
+
+JellyNeko is free for everyone. You may use, change and share it under the [MIT License](LICENSE).
+
 ## Credits
 
 JellyNeko uses data and images from [MyAnimeList](https://myanimelist.net), [AniList](https://anilist.co), the [Fribb anime lists](https://github.com/Fribb/anime-lists) and [wsrv.nl](https://wsrv.nl). Emoji graphics come from [Twemoji](https://github.com/jdecked/twemoji), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+It is built with [Python](https://www.python.org), [Requests](https://github.com/psf/requests) (Apache 2.0), [Pillow](https://github.com/python-pillow/Pillow) (MIT-CMU), [pystray](https://github.com/moses-palmer/pystray) (LGPL 3.0) and [PyInstaller](https://pyinstaller.org).
 
 JellyNeko is an independent project. It is not connected to Jellyfin, Discord, MyAnimeList or AniList.
 

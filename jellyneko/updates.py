@@ -15,7 +15,6 @@ VERSION = "1.0.0"
 REPOSITORY = "Sunnygoesbrr/JellyNeko"
 DOWNLOAD_URL = f"https://github.com/{REPOSITORY}/releases/latest"
 LATEST_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
-INTERVAL = 24 * 3600
 RETRY = 3600   # no internet, for example right after Windows started
 
 log = logging.getLogger(__name__)
@@ -39,7 +38,7 @@ def newer_version() -> str | None:
 
 
 class UpdateCheck(threading.Thread):
-    """Asks GitHub at the start and once a day. `found` is called in this thread."""
+    """Asks GitHub once when JellyNeko starts. `found` is called in this thread."""
 
     def __init__(self, found) -> None:
         super().__init__(daemon=True, name="updates")
@@ -51,10 +50,10 @@ class UpdateCheck(threading.Thread):
             self._wake.wait(self.check())
             self._wake.clear()
 
-    def check(self) -> float:
-        """One check; returns the seconds until the next one."""
+    def check(self) -> float | None:
+        """One check; returns the seconds until the next try, or None if none is needed."""
         if prefs.get("check_updates", True) is False:
-            return INTERVAL
+            return None
         try:
             version = newer_version()
         except (requests.RequestException, ValueError) as exc:
@@ -62,7 +61,8 @@ class UpdateCheck(threading.Thread):
             return RETRY
         if version:
             self.found(version)
-        return INTERVAL
+        return None
 
     def wake(self) -> None:
+        """Check again, for example after the setting was turned on."""
         self._wake.set()
