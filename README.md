@@ -56,7 +56,7 @@ Choose what Discord shows for each kind of media. The example changes while you 
 - Your settings stay in the JellyNeko folder on your PC. There is no JellyNeko account and no tracking.
 - Your Jellyfin password is sent to your server once and is not saved. Your sign-in is stored encrypted.
 - To find covers and links, JellyNeko contacts your Jellyfin server and, for anime, MyAnimeList or AniList. Covers that do not come from TMDB reach Discord through the free image service wsrv.nl, which crops them so they stay sharp. You can turn this off.
-- JellyNeko asks GitHub when it starts and then once a day whether there is a new version. It never downloads an update by itself, and you can turn this off.
+- JellyNeko asks GitHub when it starts and once a day whether there is a new version. It never downloads an update by itself, and you can turn this off.
 - Log files can contain your server address and the titles you watched. Look through them before you share them.
 
 [More about what JellyNeko connects to](docs/GUIDE.md#what-jellyneko-connects-to)

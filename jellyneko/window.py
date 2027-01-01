@@ -44,7 +44,7 @@ from .setup_wizard import SetupWizard
 from .server_url import normalize_server_url
 from .template import ENGLISH_PLACEHOLDERS, EmojiSet, english_template_text, render_line
 from .theme import C, FONT, FONT_BOLD, FONT_EMOJI, FONT_MONO, FONT_SMALL
-from .updates import DOWNLOAD_URL, VERSION
+from .updates import DOWNLOAD_URL, VERSION, daily_time
 
 PAGES = (("status", "Status"), ("zuordnung", "Problems"),
          ("einstellungen", "Settings"), ("protokoll", "Log"))
@@ -224,6 +224,7 @@ class StatusWindow:
         self.wizard: SetupWizard | None = None
         self.update_version: str | None = None   # from app.py: newer version, "" = up to date, None = not known
         self.on_check_updates = lambda: None
+        self.on_update_time = lambda: None
         self._job = None                    # geplanter _refresh (nur solange sichtbar)
         self._drawn: dict = {}              # Text-Widget -> Log-Zähler beim letzten Zeichnen
         self._tests: dict[str, tuple[bool | None, str]] = {}   # letzte Ergebnisse von „Testen“
@@ -1226,8 +1227,21 @@ class StatusWindow:
         self.updates_var = tk.BooleanVar(value=prefs.get("check_updates", True) is not False)
         ttk.Checkbutton(updates, text="Tell me about new versions", style="Panel.TCheckbutton",
                         variable=self.updates_var, takefocus=False, command=self._set_updates).pack(anchor="w")
-        label(updates, f"You have JellyNeko {VERSION}. JellyNeko asks GitHub when it starts and then once a day. "
-                       "It never downloads an update by itself.", fg="dim", bg="panel", font=FONT_SMALL, wraplength=480).pack(fill="x", pady=(2, 0))
+        row = tk.Frame(updates, bg=C["panel"])
+        row.pack(fill="x", padx=(20, 0), pady=(6, 0))
+        self.daily_var = tk.BooleanVar()
+        self.daily_check = ttk.Checkbutton(row, text="Search every day at", style="Panel.TCheckbutton",
+                                           variable=self.daily_var, takefocus=False, command=self._set_update_time)
+        self.daily_check.pack(side="left")
+        self.time_var = tk.StringVar()
+        self.time_box = ttk.Combobox(row, textvariable=self.time_var, values=[f"{hour:02}:00" for hour in range(24)],
+                                     state="readonly", width=6, font=FONT)
+        self.time_box.bind("<<ComboboxSelected>>", lambda _e: (self._set_update_time(), self.time_box.selection_clear()))
+        self.time_box.pack(side="left", padx=(6, 0))
+        self._show_update_time()
+        label(updates, f"You have JellyNeko {VERSION}. JellyNeko also searches once when it starts. It never downloads "
+                       "an update by itself.", fg="dim", bg="panel", font=FONT_SMALL, wraplength=480
+              ).pack(fill="x", pady=(6, 0))
 
         guide = card(frame, "Setup")
         guide.pack(fill="x", pady=(0, 8))
@@ -1255,7 +1269,22 @@ class StatusWindow:
             self.on_check_updates()
         else:
             self.update_version = None
+        self._show_update_time()
         self._show_version()
+
+    def _set_update_time(self) -> None:
+        prefs.set("update_daily", self.daily_var.get())
+        prefs.set("update_time", self.time_var.get())
+        self._show_update_time()
+        self.on_update_time()
+
+    def _show_update_time(self) -> None:
+        """The daily search depends on the check mark above it."""
+        self.daily_var.set(prefs.get("update_daily", True) is not False)
+        self.time_var.set(daily_time())
+        on = self.updates_var.get()
+        self.daily_check.configure(state="normal" if on else "disabled")
+        self.time_box.configure(state="readonly" if on and self.daily_var.get() else "disabled")
 
     def _build_sources(self, frame: tk.Frame) -> None:
         label(frame, "See where JellyNeko gets its data and open the related sites and local files.",
@@ -1480,6 +1509,8 @@ class StatusWindow:
         self.updates_var.set(prefs.get("check_updates", True) is not False)
         if not self.updates_var.get():
             self.update_version = None
+        self._show_update_time()
+        self.on_update_time()
         self._show_version()
         self._show_close_note()
         self.worker.wake()

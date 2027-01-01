@@ -1,6 +1,8 @@
 """The hint about a new version. No test contacts GitHub."""
 
+import time
 import unittest
+from datetime import datetime
 from types import SimpleNamespace
 from unittest import mock
 
@@ -18,6 +20,13 @@ def answer(status=200, data=None):
     return response
 
 
+def wait_for(test, condition):
+    limit = time.monotonic() + 5
+    while not condition():
+        test.assertLess(time.monotonic(), limit, "timeout")
+        time.sleep(0.01)
+
+
 class CheckTest(unittest.TestCase):
     def test_only_newer_versions_count(self):
         for tag, expected in (("v1.0.1", "1.0.1"), ("1.1", "1.1.0"), ("v1.10.0", "1.10.0"), ("v1.0.0", ""),
@@ -32,46 +41,70 @@ class CheckTest(unittest.TestCase):
 
     def check(self, allowed=True, **get):
         found = mock.Mock()
-        with mock.patch.object(updates.prefs, "get", return_value=allowed), \
-                mock.patch.object(updates.requests, "get", **get) as self.get:
+        settings = {"check_updates": allowed}
+        with mock.patch.object(updates.prefs, "get", lambda name, default=None: settings.get(name, default)), \
+                mock.patch.object(updates.requests, "get", **get) as self.get, \
+                mock.patch.object(updates, "next_search", return_value=42.0), \
+                mock.patch.object(updates.time, "time", return_value=1000.0):
             return found, updates.UpdateCheck(found).check()
 
     def test_found_offline_and_off(self):
-        found, wait = self.check(return_value=answer(data={"tag_name": "v99.0.0"}))
+        found, due = self.check(return_value=answer(data={"tag_name": "v99.0.0"}))
         found.assert_called_once_with("99.0.0")
-        self.assertEqual(wait, updates.INTERVAL)
-        found, wait = self.check(return_value=answer(data={"tag_name": "v0.0.1"}))
+        self.assertEqual(due, 42.0)
+        found, due = self.check(return_value=answer(data={"tag_name": "v0.0.1"}))
         found.assert_called_once_with("")   # up to date
-        self.assertEqual(wait, updates.INTERVAL)
-        found, wait = self.check(return_value=answer(404))
+        found, due = self.check(return_value=answer(404))
         found.assert_not_called()           # nothing is claimed without an answer
+        self.assertEqual(due, 42.0)
         for failure in ({"side_effect": requests.ConnectionError()}, {"return_value": answer(403)}):
-            found, wait = self.check(**failure)
+            found, due = self.check(**failure)
             found.assert_not_called()
-            self.assertEqual(wait, updates.RETRY)
+            self.assertEqual(due, 1000.0 + updates.RETRY)
         self.assertIsNone(self.check(allowed=False)[1])
         self.get.assert_not_called()
 
-    def test_pause_counts_sleep_and_can_be_ended(self):
+    def test_next_search(self):
+        morning, evening = datetime(2027, 1, 1, 9, 30), datetime(2027, 1, 1, 20, 0)
+        for settings, now, expected in (
+                ({}, morning, datetime(2027, 1, 1, 15)),
+                ({}, evening, datetime(2027, 1, 2, 15)),
+                ({}, datetime(2027, 1, 1, 15), datetime(2027, 1, 2, 15)),   # just searched
+                ({"update_time": "21:00"}, evening, datetime(2027, 1, 1, 21)),
+                ({"update_time": "99:99"}, morning, datetime(2027, 1, 1, 15)),
+                ({"update_time": None}, morning, datetime(2027, 1, 1, 15))):
+            with self.subTest(settings=settings, now=now), \
+                    mock.patch.object(updates.prefs, "get", lambda name, default=None: settings.get(name, default)):
+                self.assertEqual(updates.next_search(now), expected.timestamp())
+        with mock.patch.object(updates.prefs, "get", lambda name, default=None: name != "update_daily"):
+            self.assertIsNone(updates.next_search(morning))
+
+    def test_pause_notices_sleep(self):
         check = updates.UpdateCheck(mock.Mock())
+        check.due = 5000.0
         check._wake = mock.Mock()
         check._wake.wait.return_value = False
-        # 10 minutes pass, then the PC sleeps for two days
-        with mock.patch.object(updates.time, "time", side_effect=[0, 0, 600, 600 + 48 * 3600]):
-            check._pause(updates.INTERVAL)
+        clock = [0.0]
+        def wait(seconds):
+            clock[0] += seconds if clock[0] == 0 else 48 * 3600   # first a normal wait, then the PC sleeps
+            return False
+        check._wake.wait.side_effect = wait
+        with mock.patch.object(updates.time, "time", lambda: clock[0]):
+            check._pause()
         self.assertEqual(check._wake.wait.call_count, 2)
-        for seconds in (updates.INTERVAL, None):   # the setting was turned on again
-            check._wake.reset_mock()
-            check._wake.wait.return_value = True
-            check._pause(seconds)
-            check._wake.clear.assert_called_once()
 
-    def test_asks_again_after_a_day(self):
+    def test_new_time_does_not_search_but_turning_on_does(self):
         check = updates.UpdateCheck(mock.Mock())
-        with mock.patch.object(check, "check", side_effect=[updates.INTERVAL, updates.INTERVAL, KeyboardInterrupt]), \
-                mock.patch.object(check, "_pause") as pause, self.assertRaises(KeyboardInterrupt):
-            check.run()
-        self.assertEqual(pause.call_args_list, [mock.call(updates.INTERVAL)] * 2)
+        with mock.patch.object(check, "check", side_effect=[None, 1.0, None]) as search, \
+                mock.patch.object(updates, "next_search", return_value=time.time() + 9999):
+            check.start()
+            wait_for(self, lambda: search.call_count == 1)
+            check.reschedule()
+            wait_for(self, lambda: check.due and not check._wake.is_set())
+            self.assertEqual(search.call_count, 1)
+            check.search_now()   # the mocked answer is long overdue, so the next search follows at once
+            wait_for(self, lambda: search.call_count == 3)
+            wait_for(self, lambda: check.due is None)
 
     def test_no_notification(self):
         saved = {}
@@ -105,6 +138,30 @@ class WindowTest(test_options.OptionsTest):
         save.assert_called_once_with("check_updates", False)
         self.window._refresh_status(self.window.worker.status)
         self.assertFalse(self.window.update_bar.winfo_manager())
+
+    def test_daily_search_settings(self):
+        saved = {}
+        window, window_prefs = self.window, mock.patch("jellyneko.window.prefs")
+        with window_prefs as fake, mock.patch.object(updates.prefs, "get", lambda n, d=None: saved.get(n, d)):
+            fake.get.side_effect = lambda n, d=None: saved.get(n, d)
+            fake.set.side_effect = saved.__setitem__
+            window.on_update_time = mock.Mock()
+            window._show_update_time()
+            self.assertTrue(window.daily_var.get())
+            self.assertEqual(window.time_var.get(), "15:00")
+            window.time_var.set("08:00")
+            window.time_box.event_generate("<<ComboboxSelected>>")
+            self.assertEqual(saved, {"update_daily": True, "update_time": "08:00"})
+            window.on_update_time.assert_called_once()
+            window.daily_check.invoke()
+            self.assertFalse(saved["update_daily"])
+            self.assertEqual(str(window.time_box.cget("state")), "disabled")
+            window.daily_check.invoke()
+            self.assertEqual(str(window.time_box.cget("state")), "readonly")
+            window.updates_var.set(False)
+            window._set_updates()
+            self.assertEqual(str(window.daily_check.cget("state")), "disabled")
+            self.assertEqual(str(window.time_box.cget("state")), "disabled")
 
     def test_version_in_the_corner(self):
         self.root.deiconify()

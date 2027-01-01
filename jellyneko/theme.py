@@ -98,10 +98,11 @@ def apply(root: tk.Tk) -> None:
     style.map("TSpinbox", bordercolor=[("focus", C["accent"])], background=[("active", C["hover"])],
               arrowcolor=[("active", C["bright"])])
     style.configure("TCombobox", **field)
-    style.map("TCombobox", fieldbackground=[("readonly", C["field"])], foreground=[("readonly", C["text"])],
+    style.map("TCombobox", fieldbackground=[("disabled", C["panel"]), ("readonly", C["field"])],
+              foreground=[("disabled", C["dim"]), ("readonly", C["text"])],
               selectbackground=[("readonly", C["field"])], selectforeground=[("readonly", C["text"])],
               bordercolor=[("focus", C["accent"])], background=[("active", C["hover"])],
-              arrowcolor=[("active", C["bright"])])
+              arrowcolor=[("disabled", C["line"]), ("active", C["bright"])])
     # Aufgeklappte Liste der Auswahl (ist ein klassisches Tk-Listbox-Fenster, kein ttk)
     root.option_add("*TCombobox*Listbox.background", C["field"])
     root.option_add("*TCombobox*Listbox.foreground", C["text"])

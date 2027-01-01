@@ -7,6 +7,7 @@ import logging
 import re
 import threading
 import time
+from datetime import datetime, timedelta
 
 import requests
 
@@ -16,7 +17,7 @@ VERSION = "1.0.0"
 REPOSITORY = "Sunnygoesbrr/JellyNeko"
 DOWNLOAD_URL = f"https://github.com/{REPOSITORY}/releases/latest"
 LATEST_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
-INTERVAL = 24 * 3600
+DAILY_TIME = "15:00"
 RETRY = 3600   # no internet, for example right after Windows started
 
 log = logging.getLogger(__name__)
@@ -44,40 +45,71 @@ def newer_version() -> str | None:
     return ".".join(map(str, latest)) if latest > parse(VERSION) else ""
 
 
+def daily_time() -> str:
+    """Time of the daily search from the settings, always as HH:MM."""
+    text = str(prefs.get("update_time", DAILY_TIME))
+    return text if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", text) else DAILY_TIME
+
+
+def next_search(now: datetime | None = None) -> float | None:
+    """When the next daily search is due (like time.time()), or None if it is turned off."""
+    if prefs.get("update_daily", True) is False:
+        return None
+    now = now or datetime.now()
+    hour, minute = map(int, daily_time().split(":"))
+    due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return (due if due > now else due + timedelta(days=1)).timestamp()
+
+
 class UpdateCheck(threading.Thread):
-    """Asks GitHub when JellyNeko starts and then once a day. `found` is called in this thread with
-    the newer version, or "" if this is the newest one."""
+    """Asks GitHub when JellyNeko starts and then every day at the chosen time. `found` is called in this thread
+    with the newer version, or "" if this is the newest one."""
 
     def __init__(self, found) -> None:
         super().__init__(daemon=True, name="updates")
         self.found = found
+        self.due: float | None = None
+        self._failed = False
+        self._search_now = False
         self._wake = threading.Event()
 
     def run(self) -> None:
         while True:
-            self._pause(self.check())
+            self.due = self.check()
+            self._pause()
 
-    def _pause(self, seconds: float | None) -> None:
-        """Wait, but not longer than needed: a long timer would stand still while the PC sleeps."""
-        start = time.time()
-        while seconds is None or 0 <= time.time() - start < seconds:
-            if self._wake.wait(None if seconds is None else 600):
+    def _pause(self) -> None:
+        """Wait until `due`. Looks at the clock in between: one long timer would stand still while the PC sleeps."""
+        while self.due is None or time.time() < self.due:
+            left = None if self.due is None else min(600, self.due - time.time() + 0.1)
+            if self._wake.wait(left):
                 self._wake.clear()
-                return
+                if self._search_now:
+                    self._search_now = False
+                    return
 
     def check(self) -> float | None:
-        """One check; returns the seconds until the next try, or None if checks are turned off."""
+        """One search; returns when the next one is due, or None if there is none."""
+        self._failed = False
         if prefs.get("check_updates", True) is False:
             return None
         try:
             version = newer_version()
         except (requests.RequestException, ValueError) as exc:
             log.info("Could not check for a new version: %s", type(exc).__name__)
-            return RETRY
+            self._failed = True
+            return time.time() + RETRY
         if version is not None:
             self.found(version)
-        return INTERVAL
+        return next_search()
 
-    def wake(self) -> None:
-        """Check again, for example after the setting was turned on."""
+    def search_now(self) -> None:
+        """For example after the setting was turned on."""
+        self._search_now = True
         self._wake.set()
+
+    def reschedule(self) -> None:
+        """The time of the daily search was changed."""
+        if not self._failed:   # a failed search is repeated soon anyway
+            self.due = next_search()
+            self._wake.set()

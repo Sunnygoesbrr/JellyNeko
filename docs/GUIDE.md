@@ -51,7 +51,7 @@ When there is a new version, the Status page shows a line with the button **Open
 2. Right-click the cat in the tray and choose **Quit**.
 3. Copy the new files into your JellyNeko folder and replace the old ones. Your settings stay.
 
-To turn the hint off, use **Settings → General → Tell me about new versions**.
+JellyNeko searches when it starts and every day at 15:00. If the PC was asleep at that time, it searches after waking up. Under **Settings → General** you can choose another time, turn off the daily search, or turn off **Tell me about new versions** completely.
 
 ## Change what Discord shows
 
@@ -93,7 +93,7 @@ Everything is in the JellyNeko folder, except the optional startup shortcut. Whi
 | Discord on your PC | To show your activity |
 | MyAnimeList or AniList | To find anime titles, covers and links |
 | GitHub (Fribb anime lists) | A list of about 6 MB that connects anime IDs. It is checked about once a week when needed; you can turn this off under **Settings → Data & sources** |
-| GitHub (JellyNeko) | To see whether there is a new version, when JellyNeko starts and then once a day. You can turn this off under **Settings → General** |
+| GitHub (JellyNeko) | To see whether there is a new version, when JellyNeko starts and once a day. You can turn this off under **Settings → General** |
 | wsrv.nl | To crop covers to a square, so they stay sharp in Discord. Not used for covers from TMDB, or if you set **Settings → Discord display → Cover shape** to **Original** |
 
 Connection tests contact the service you test.

@@ -132,7 +132,8 @@ class App:
                                    on_test_alert=self.test_alert, on_restart=self.restart,
                                    on_quit=self.quit)
         self.updates = UpdateCheck(lambda version: self.tasks.put(lambda: self._on_update(version)))
-        self.window.on_check_updates = self.updates.wake
+        self.window.on_check_updates = self.updates.search_now
+        self.window.on_update_time = self.updates.reschedule
         self.window.hide()
         self._alerts: list = []                   # neue Zuordnungs-Meldungen, die gleich gemeldet werden
         self._menu_version = 0                    # Stand der Meldungen, mit dem das Tray-Menü gebaut wurde
