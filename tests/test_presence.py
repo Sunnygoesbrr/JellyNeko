@@ -108,7 +108,7 @@ class FilmSerieTest(unittest.TestCase):
         self.assertEqual(activity["details"], "🎬 Der unglaubliche Hulk")
         self.assertEqual(activity["state"], "📅 2008 • ⭐ 6.3 • 🎭 Science Fiction, Action")
         self.assertEqual(activity["details_url"], "https://letterboxd.com/tmdb/1724/")
-        self.assertEqual(activity["assets"]["large_image"], POSTER)
+        self.assertEqual(activity["assets"]["large_image"], "https://image.tmdb.org/t/p/w300_and_h300_face/hulk.jpg")
         self.assertEqual(activity["buttons"], [
             {"label": "IMDb", "url": "https://www.imdb.com/title/tt0800080/"},
             {"label": "Letterboxd", "url": "https://letterboxd.com/tmdb/1724/"},

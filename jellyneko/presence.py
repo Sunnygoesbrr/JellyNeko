@@ -14,6 +14,7 @@ import requests
 from .anime import _norm, split_special_title, strip_filler
 from .info import MediaInfo, id_links
 from .jellyfin import Playback
+from .media import tmdb_square
 from .template import ENGLISH_PLACEHOLDERS, EmojiSet, render_line
 
 ACTIVITY_TYPES = {"spielt": 0, "hoert": 2, "schaut": 3}
@@ -79,9 +80,13 @@ def build_activity(
     values = placeholders(pb, info, cfg, speed)
     sep = look["trenner"]
     cover_image = (info.cover if info else None) or images["cover_fallback"] or None
-    if info and cover_image and cfg.get("cover_vorschau") == "wsrv":
-        # Nur large_image wird vorverarbeitet. Der Klick aufs Cover bleibt auf dem Originalbild.
-        cover_image = _wsrv_preview_or_original(cover_image)
+    # Nur large_image wird vorverarbeitet. Der Klick aufs Cover bleibt auf dem Originalbild.
+    shape = cfg.get("cover_vorschau")   # only anime has this setting
+    if info and cover_image and shape != "original":
+        if square := tmdb_square(cover_image):
+            cover_image = square
+        elif shape == "wsrv":
+            cover_image = _wsrv_preview_or_original(cover_image)
 
     activity: dict = {
         # Eigener Name statt App-Name (z. B. im „Jetzt aktiv“-Feed). Leer -> fällt weg -> App-Name.

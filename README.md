@@ -45,7 +45,7 @@ Choose what Discord shows for each kind of media. The example changes while you 
 
 - Your settings stay in the JellyNeko folder on your PC. There is no JellyNeko account and no tracking.
 - Your Jellyfin password is sent to your server once and is not saved. Your sign-in is stored encrypted.
-- To find covers and links, JellyNeko contacts your Jellyfin server and, for anime, MyAnimeList or AniList. Covers reach Discord through the image service wsrv.nl.
+- To find covers and links, JellyNeko contacts your Jellyfin server and, for anime, MyAnimeList or AniList. Some anime covers reach Discord through the image service wsrv.nl, which crops them so they stay sharp.
 - Log files can contain your server address and the titles you watched. Look through them before you share them.
 
 [More about what JellyNeko connects to](docs/GUIDE.md#what-jellyneko-connects-to)

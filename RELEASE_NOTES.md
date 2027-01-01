@@ -9,4 +9,5 @@
 - The Status page shows what was sent to Discord and whether everything is connected.
 - The Problems page explains in plain words why a title was not found and what you can do.
 - Change what Discord shows for each kind of media, with your own emojis if you like.
+- Choose what friends see in their friend list: title and episode, or only the title.
 - Backups, and a full reset to the state of a fresh download.

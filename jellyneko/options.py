@@ -7,7 +7,8 @@ Neuer Schalter? Unten in OPTIONS eine Zeile ergänzen – das Fenster baut ihn v
     kind="bool"    -> Häkchen
     kind="int"     -> Zahlenfeld (lo/hi = erlaubter Bereich, unit = Einheit dahinter)
     kind="choice"  -> Auswahlliste; choices = {Wert in der Config: Anzeigename}
-                      oder eine Funktion cfg -> dict (z. B. alle Emoji-Sets aus der Config)
+                      oder eine Funktion cfg -> dict (z. B. alle Emoji-Sets aus der Config);
+                      a tuple stands for a list in the config
 Gleiche „card“ = gleiche Karte im Fenster (Reihenfolge wie hier).
 page = auf welcher Einstellungs-Seite: "verhalten" (Standard) oder "meldungen" – neue Seite: window.py SETTINGS.
 """
@@ -61,6 +62,10 @@ OPTIONS = [
                 "Set to 0 to hide it right away."),
     Option("Discord activity", "discord", "tempo_erkennen", "Adjust for playback speed",
            hint="Keeps the progress bar accurate when you watch faster or slower."),
+    Option("What friends see", "discord", "name", "Your friends see", kind="choice", page="discord_name",
+           choices={("{title}", "{episode_label}"): "Title and episode", "{title}": "Title only", "": "(=◕ᆽ◕=) only"},
+           hint="This text appears below your name in the friend list and under Active Now. It applies to anime, movies "
+                "and TV shows; movies have no episode, so they show the title."),
     Option("Emojis", "anzeige", "emoji_set", "Emoji set", kind="choice", choices=_emoji_sets, page="emojis",
            hint="Choose the emojis shown in Discord. This applies to anime, movies and TV shows; "
                 "the example above changes right away. Make your own set under Advanced display settings."),
@@ -73,9 +78,9 @@ OPTIONS = [
                     "jellyfin": "Jellyfin poster"},
            hint="Changes the poster only. Ratings and episode counts still come from the main source."),
     Option("Anime data", "anime", "cover_vorschau", "Cover shape", kind="choice", page="media_types",
-           choices={"original": "Original", "wsrv": "Square (by wsrv.nl)"},
-           hint="Discord shows covers as squares. The free service wsrv.nl fits the whole poster into one; "
-                "Original sends the poster as it is."),
+           choices={"original": "Original", "wsrv": "Square (sharp)"},
+           hint="Discord shows covers as squares, and tall posters get blurry there. Square keeps them sharp. TMDB has "
+                "ready-made squares; other covers are cropped by the free service wsrv.nl. Original sends the poster as it is."),
     Option("When something is not found", "meldungen", "windows", "Windows notification", page="meldungen",
            hint="Show a Windows notification when an anime, movie, show or episode is not found."),
     Option("When something is not found", "meldungen", "ton", "Sound", kind="choice", choices=sound.choices, page="meldungen",

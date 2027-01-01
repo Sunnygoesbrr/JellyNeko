@@ -14,6 +14,7 @@ angehängt hat. Was fehlt und warum, prüft media_check.py. Gemerkt wird in cach
 
 import json
 import logging
+import re
 import time
 from pathlib import Path
 
@@ -29,6 +30,10 @@ log = logging.getLogger(__name__)
 POSTER_PROVIDERS = ("TheMovieDb", "TheTVDB", "Fanart")
 # TMDB liefert "original" (oft mehrere MB) – für Discord und den Klick aufs Cover reicht w780.
 TMDB_SIZE = "w780"
+# Discord shrinks a cover to fit 128x128 and stretches it to a square again: tall posters get blurry, squares stay
+# sharp. TMDB offers every poster as a ready-made square; the other sources do not.
+TMDB_SQUARE = "w300_and_h300_face"
+_TMDB_IMAGE = re.compile(r"^(https://image\.tmdb\.org/t/p/)([^/]+)(/[^/]+)$")
 POSTER_MAX_AGE = 7 * 86400   # gefundene Poster eine Woche merken
 NONE_MAX_AGE = 86400         # "hat kein Poster" nur einen Tag merken
 
@@ -90,6 +95,18 @@ class MediaLookup:
 def _sized(url: str) -> str:
     """TMDB-Bild in passender Größe: …/t/p/original/x.jpg -> …/t/p/w780/x.jpg (andere bleiben, wie sie sind)."""
     return url.replace("image.tmdb.org/t/p/original/", f"image.tmdb.org/t/p/{TMDB_SIZE}/")
+
+
+def tmdb_square(url: str) -> str | None:
+    """Square version of a TMDB poster, None for other sources."""
+    match = _TMDB_IMAGE.match(url)
+    return f"{match[1]}{TMDB_SQUARE}{match[3]}" if match else None
+
+
+def tmdb_poster(url: str) -> str | None:
+    """The whole poster behind a square from tmdb_square()."""
+    match = _TMDB_IMAGE.match(url)
+    return f"{match[1]}{TMDB_SIZE}{match[3]}" if match and match[2] == TMDB_SQUARE else None
 
 
 def _load_json(path: Path) -> dict:

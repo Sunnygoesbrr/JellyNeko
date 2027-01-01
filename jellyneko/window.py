@@ -35,6 +35,7 @@ from .apitest import run_all
 from .config import APP_DIR, CACHE_DIR, CONFIG_PATH, LOG_PATH, MISSING_LOG_PATH
 from .emoji_editor import EmojiEditor
 from .credentials import DISCORD_APPLICATION_ID, FIELDS, GROUP_INFO
+from .media import tmdb_poster
 from .jellyfin import JellyfinClient
 from .icon import draw_icon
 from .options import OPTIONS, Option
@@ -166,7 +167,7 @@ def hover_text(widget: tk.Widget, get_text) -> None:
 
 
 def original_cover_url(image_url: str | None) -> str | None:
-    """Unwrap wsrv's square preview URL to display the uncropped poster locally."""
+    """The uncropped poster behind a square cover, to display it locally."""
     if not image_url:
         return None
     try:
@@ -175,7 +176,7 @@ def original_cover_url(image_url: str | None) -> str | None:
     except ValueError:
         return image_url
     if hostname not in ("wsrv.nl", "www.wsrv.nl"):
-        return image_url
+        return tmdb_poster(image_url) or image_url
     original = parse_qs(parsed.query).get("url", [None])[0]
     return original if original and original.startswith(("http://", "https://")) else image_url
 
@@ -1247,7 +1248,7 @@ class StatusWindow:
                 ("TheMovieDB", "Movie and TV show covers and details, fetched through Jellyfin.", "Visit TMDB",
                  "https://www.themoviedb.org"),
                 ("TheTVDB", "TV show covers and details, fetched through Jellyfin.", "Visit TVDB", "https://thetvdb.com"),
-                ("wsrv.nl", "Fits covers into a square for Discord. Only used if you choose it.", "Visit wsrv.nl",
+                ("wsrv.nl", "Crops anime covers to a square so they stay sharp in Discord. Not needed for TMDB covers.", "Visit wsrv.nl",
                  "https://wsrv.nl")):
             item = tk.Frame(services, bg=C["panel"])
             item.pack(fill="x", pady=3)
@@ -1489,6 +1490,7 @@ class StatusWindow:
     # --- Verhalten: Schalter aus options.py, schreiben direkt in die config.toml
 
     def _build_media_types(self, frame: tk.Frame) -> None:
+        self._build_options(frame, "discord_name")
         label(frame, "Choose how each media type appears in Discord.",
               fg="muted", font=FONT_SMALL, wraplength=570).pack(fill="x", pady=(0, 5))
         row = tk.Frame(frame, bg=C["bg"])
@@ -1507,6 +1509,9 @@ class StatusWindow:
         self.source_order = label(self.source_card, "", fg="dim", bg="panel", font=FONT_SMALL)
         example = card(frame, "Example in Discord")
         example.pack(fill="x", pady=(0, 5))
+        label(example, "FRIEND LIST", fg="dim", bg="panel", font=("Segoe UI Semibold", 8)).pack(fill="x")
+        self.media_friends_example = label(example, "", bg="panel", font=FONT_EMOJI, wraplength=490)
+        self.media_friends_example.pack(fill="x", pady=(0, 5))
         label(example, "PLAYING", fg="dim", bg="panel", font=("Segoe UI Semibold", 8)).pack(fill="x")
         self.media_example = label(example, "", bg="panel", font=FONT_EMOJI, wraplength=490)
         self.media_example.pack(fill="x")
@@ -1638,7 +1643,7 @@ class StatusWindow:
         values = {"emoji": emoji, "titel": {"anime": "Example anime", "film": "Example movie",
                                                "serie": "Example TV show"}[kind],
                   "staffel": 1, "folge": 2, "folgentitel": "Episode title", "zaehler": " (2 of 12)",
-                  "folgentitel_ganz": "Episode title", "folgen": 12, "kennung": "S01E02",
+                  "folgentitel_ganz": "Episode title", "folgen": 12, "kennung": None if kind == "film" else "S01E02",
                   "jahr": 2025, "rating": "8.5", "kritiker": "76%", "fsk": "PG-13", "genres": "Drama",
                   "position": "03:15", "laenge": "24:00", "tempo": "1.5x", "bibliothek": "My library",
                   "geraet": "My PC", "cover": "https://example.com/poster.jpg"}
@@ -1651,6 +1656,9 @@ class StatusWindow:
         title = render_line(templates["zeile_1"], values, separator)
         details = render_line(templates["zeile_2"], values, separator)
         paused = render_line(templates["zeile_2_pause"], values, separator)
+        verb = {"spielt": "Playing", "hoert": "Listening to"}.get(cfg["discord"]["typ"], "Watching")
+        friends = render_line(cfg["discord"]["name"], values, separator) or "(=◕ᆽ◕=)"
+        self.media_friends_example.configure(text=f"{verb} {friends}")
         self.media_example.configure(text=f"{title}\n{details}")
         self.media_pause_example.configure(text=f"{title}\n{paused}")
         hover_text = {key: render_line([part.strip() for part in variable.get().split("|") if part.strip()],
@@ -1760,7 +1768,10 @@ class StatusWindow:
         else:
             names = opt.choice_names(self.config.data)
             self.option_widgets[opt.id].configure(values=list(names.values()))
-            shown = names.get(str(value).casefold().replace(" ", ""), names.get(value, str(value)))
+            if isinstance(value, list):
+                value = tuple(value) if len(value) != 1 else value[0]
+            own = "Own text (config.toml)" if opt.id == "discord.name" else str(value)
+            shown = names.get(str(value).casefold().replace(" ", ""), names.get(value, own))
         if var.get() != shown:
             var.set(shown)
 
@@ -1776,6 +1787,7 @@ class StatusWindow:
                 value = int(number) if number.is_integer() else number
             else:
                 value = next(key for key, name in opt.choice_names(self.config.data).items() if name == raw)
+                value = list(value) if isinstance(value, tuple) else value
         except (ValueError, StopIteration):
             self.option_msgs[opt.page].configure(text=f"{opt.label}: enter a value from {opt.lo:g} to {opt.hi:g}.", fg=C["amber"])
             self._show_option(opt)   # zurück auf den gespeicherten Wert
@@ -1791,7 +1803,7 @@ class StatusWindow:
         self.worker.wake()
         if opt.id == "anime.mapping_auto_update":
             self._refresh_source_status()
-        elif opt.id == "anzeige.emoji_set":
+        elif opt.id in ("anzeige.emoji_set", "discord.name"):
             self._update_media_example()
         self.option_msgs[opt.page].configure(text=f"{opt.label} saved ✓", fg=C["green"])
 

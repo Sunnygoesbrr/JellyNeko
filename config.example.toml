@@ -66,7 +66,7 @@ check_interval = 3
 #   ["{title}", "{episode_label}"] → Frieren • S02E03 (movies show only the title)
 # A list lets a movie keep its title when the episode placeholder is empty.
 # Override per type with [movie.discord], for example name = "🍿 {title}".
-name = ""
+name = ["{title}", "{episode_label}"]
 
 # Activity verb: "watching", "playing" or "listening".
 activity_type = "watching"
@@ -333,8 +333,9 @@ mapping_auto_update = true
 # Change this in Settings → Discord display → Cover source.
 cover_source = "jellyfin"
 
-# Discord cover preview: "original" uses the image directly; "wsrv" asks wsrv.nl
-# for a square 256×256 WebP preview. Clicking the cover still opens the original.
+# Cover shape: "wsrv" sends a square, which stays sharp in Discord. TMDB has ready-made
+# squares; other covers are cropped by wsrv.nl. "original" sends the poster as it is.
+# Clicking the cover still opens the whole poster.
 # If wsrv.nl cannot access an image domain, JellyNeko falls back to the original.
 cover_preview = "wsrv"
 

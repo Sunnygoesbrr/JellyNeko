@@ -59,7 +59,7 @@ DEFAULTS: dict = {
     },
     "discord": {
         "application_id": "",
-        "name": "",          # leer = App-Name aus dem Developer Portal
+        "name": ["{title}", "{episode_label}"],   # leer = App-Name aus dem Developer Portal
         "typ": "schaut",
         "status_anzeige": "name",
         "bei_pause_anzeigen": True,

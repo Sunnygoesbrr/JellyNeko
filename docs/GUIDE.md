@@ -40,7 +40,8 @@ JellyNeko opens on the Status page. To return to the page you used last, turn on
 ## Change what Discord shows
 
 - **Settings → Libraries:** choose whether a library is handled as **Anime**, **Movie** or **TV show**.
-- **Settings → Discord display:** choose what Discord shows for each of them. The example changes while you edit.
+- **Settings → Discord display → Your friends see:** choose what appears below your name in the friend list and under **Active Now**: title and episode, only the title, or only the cat.
+- **Settings → Discord display:** choose what Discord shows for each kind of media. The example changes while you edit.
 - **Advanced display settings** (on the same page): change the text that appears when someone points at the cover or the play symbol, or make your own emoji set. Enter a name and one emoji per box, or paste a whole list, then select **Save emoji set**.
 
 Even more options are in `config.toml`. Open it with **Settings → General → Open config**. Saved changes take effect without restarting. `config.example.toml` explains every option.
@@ -76,7 +77,7 @@ Everything is in the JellyNeko folder, except the optional startup shortcut. **S
 | Discord on your PC | To show your activity |
 | MyAnimeList or AniList | To find anime titles, covers and links |
 | GitHub (Fribb anime lists) | A list of about 6 MB that connects anime IDs. It is checked about once a week when needed; you can turn this off under **Settings → Data & sources** |
-| wsrv.nl | To fit covers and emoji graphics into Discord |
+| wsrv.nl | To crop anime covers to a square, so they stay sharp in Discord. Not used for covers from TMDB, or if you set **Cover shape** to **Original** |
 
 Connection tests contact the service you test.
 
