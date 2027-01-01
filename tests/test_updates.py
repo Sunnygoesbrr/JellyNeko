@@ -1,0 +1,86 @@
+"""The hint about a new version. No test contacts GitHub."""
+
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+import requests
+
+from jellyneko import app, updates
+from tests import test_options
+
+
+def answer(status=200, data=None):
+    response = mock.Mock(status_code=status)
+    response.json.return_value = data
+    if status >= 400:
+        response.raise_for_status.side_effect = requests.HTTPError(status)
+    return response
+
+
+class CheckTest(unittest.TestCase):
+    def test_only_newer_versions_count(self):
+        for tag, expected in (("v1.0.1", "1.0.1"), ("1.1", "1.1.0"), ("v1.10.0", "1.10.0"), ("v1.0.0", None),
+                              ("v0.9.9", None), ("beta", None), ("v2.0.0-beta", None), ("", None), (None, None)):
+            with self.subTest(tag), mock.patch.object(updates, "VERSION", "1.0.0"), \
+                    mock.patch.object(updates.requests, "get", return_value=answer(data={"tag_name": tag})):
+                self.assertEqual(updates.newer_version(), expected)
+        with mock.patch.object(updates.requests, "get", return_value=answer(data=["odd"])):
+            self.assertIsNone(updates.newer_version())
+        with mock.patch.object(updates.requests, "get", return_value=answer(404)):
+            self.assertIsNone(updates.newer_version())
+
+    def check(self, allowed=True, **get):
+        found = mock.Mock()
+        with mock.patch.object(updates.prefs, "get", return_value=allowed), \
+                mock.patch.object(updates.requests, "get", **get) as self.get:
+            return found, updates.UpdateCheck(found).check()
+
+    def test_found_offline_and_off(self):
+        found, wait = self.check(return_value=answer(data={"tag_name": "v99.0.0"}))
+        found.assert_called_once_with("99.0.0")
+        self.assertEqual(wait, updates.INTERVAL)
+        for failure in ({"side_effect": requests.ConnectionError()}, {"return_value": answer(403)}):
+            found, wait = self.check(**failure)
+            found.assert_not_called()
+            self.assertEqual(wait, updates.RETRY)
+        self.check(allowed=False)
+        self.get.assert_not_called()
+
+    def test_one_notification_per_version(self):
+        saved = {}
+        fake = SimpleNamespace(window=SimpleNamespace(update_version=None), _notify=mock.Mock())
+        with mock.patch.object(app.prefs, "get", lambda n, d=None: saved.get(n, d)), \
+                mock.patch.object(app.prefs, "set", saved.__setitem__):
+            for _ in range(2):
+                app.App._on_update(fake, "1.1.0")
+            fake._notify.assert_called_once()
+            self.assertEqual(fake.window.update_version, "1.1.0")
+
+
+class WindowTest(test_options.OptionsTest):
+    def test_line_on_status(self):
+        self.root.deiconify()
+        self.window.select("status")
+        self.assertFalse(self.window.update_bar.winfo_manager())
+        self.window.update_version = "1.1.0"
+        self.window._refresh_status(self.window.worker.status)
+        self.assertTrue(self.window.update_bar.winfo_manager())
+        self.assertEqual(self.window.update_text.cget("text"), "JellyNeko 1.1.0 is available")
+        button = self.window.update_bar.winfo_children()[1]
+        with mock.patch("jellyneko.window._open_url") as opened:
+            button.invoke()
+        opened.assert_called_once_with("https://github.com/Sunnygoesbrr/JellyNeko/releases/latest")
+        with mock.patch("jellyneko.window.prefs.set") as save:
+            self.window.updates_var.set(False)
+            self.window._set_updates()
+        save.assert_called_once_with("check_updates", False)
+        self.window._refresh_status(self.window.worker.status)
+        self.assertFalse(self.window.update_bar.winfo_manager())
+
+
+for _name in [n for n in vars(test_options.OptionsTest) if n.startswith("test_")]:
+    setattr(WindowTest, _name, None)
+
+if __name__ == "__main__":
+    unittest.main()

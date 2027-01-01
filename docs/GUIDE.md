@@ -37,6 +37,16 @@ The first time you close the window, JellyNeko asks whether it should keep runni
 
 JellyNeko opens on the Status page. To return to the page you used last, turn on **Reopen on the page I used last**.
 
+## Updates
+
+When there is a new version, the Status page shows a line with the button **Open download page**. JellyNeko never downloads or installs an update by itself. To update:
+
+1. Download the new ZIP file and extract it.
+2. Right-click the cat in the tray and choose **Quit**.
+3. Copy the new files into your JellyNeko folder and replace the old ones. Your settings stay.
+
+To turn the hint off, use **Settings → General → Tell me about new versions**.
+
 ## Change what Discord shows
 
 - **Settings → Libraries:** choose whether a library is handled as **Anime**, **Movie** or **TV show**.
@@ -77,6 +87,7 @@ Everything is in the JellyNeko folder, except the optional startup shortcut. **S
 | Discord on your PC | To show your activity |
 | MyAnimeList or AniList | To find anime titles, covers and links |
 | GitHub (Fribb anime lists) | A list of about 6 MB that connects anime IDs. It is checked about once a week when needed; you can turn this off under **Settings → Data & sources** |
+| GitHub (JellyNeko) | To see once a day whether there is a new version. You can turn this off under **Settings → General** |
 | wsrv.nl | To crop covers to a square, so they stay sharp in Discord. Not used for covers from TMDB, or if you set **Settings → Discord display → Cover shape** to **Original** |
 
 Connection tests contact the service you test.

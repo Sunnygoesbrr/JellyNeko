@@ -18,6 +18,7 @@ from . import autostart, prefs, sound, theme
 from .config import CONFIG_PATH, LOG_PATH, MISSING_LOG_PATH, ConfigStore
 from .icon import draw_icon
 from .problems import HINT
+from .updates import UpdateCheck
 from .window import StatusWindow
 from .worker import Worker
 
@@ -108,6 +109,8 @@ class App:
         self.window = StatusWindow(self.root, self.worker, self.memory_log, self.toggle_sharing, self.toggle_autostart,
                                    on_test_alert=self.test_alert, on_restart=self.restart,
                                    on_quit=self.quit)
+        self.updates = UpdateCheck(lambda version: self.tasks.put(lambda: self._on_update(version)))
+        self.window.on_check_updates = self.updates.wake
         self.window.hide()
         self._alerts: list = []                   # neue Zuordnungs-Meldungen, die gleich gemeldet werden
         self._menu_version = 0                    # Stand der Meldungen, mit dem das Tray-Menü gebaut wurde
@@ -125,6 +128,7 @@ class App:
             log.warning("Could not check autostart: %s", exc)
         self.tray.run_detached()
         self.worker.start()
+        self.updates.start()
         threading.Thread(target=self._wait_for_show_signal, daemon=True).start()
 
         if self.config.missing() or not self.config.data["jellyfin"]["bibliotheken"]:
@@ -202,6 +206,16 @@ class App:
                 self.tray.notify(text, title)
         except Exception:  # Benachrichtigungen sind nur Deko
             pass
+
+    def _on_update(self, version: str) -> None:
+        """A line on the Status page, and one Windows notification per version."""
+        if prefs.get("check_updates", True) is False:
+            return
+        self.window.update_version = version
+        if prefs.get("update_notified") != version:
+            prefs.set("update_notified", version)
+            log.info("JellyNeko %s is available.", version)
+            self._notify(f"JellyNeko {version} is available. Click the cat icon to see where to download it.")
 
     # ---------- Zuordnungs-Meldungen (problems.py) ----------
 

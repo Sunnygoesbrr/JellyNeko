@@ -12,6 +12,7 @@ import requests
 from .anime import ANILIST_API, MAL_API
 from .credentials import DISCORD_APPLICATION_ID
 from .server_url import normalize_server_url
+from .updates import VERSION
 
 TIMEOUT = 8
 
@@ -24,7 +25,7 @@ def test_jellyfin(v: dict) -> tuple[bool | None, str]:
         url = normalize_server_url(raw_url)
     except ValueError as exc:
         return False, str(exc)
-    headers = {"Authorization": f'MediaBrowser Client="JellyNeko", Device="JellyNeko", DeviceId="jellyneko-test", Version="1.0", Token="{key}"'}
+    headers = {"Authorization": f'MediaBrowser Client="JellyNeko", Device="JellyNeko", DeviceId="jellyneko-test", Version="{VERSION}", Token="{key}"'}
     try:
         resp = requests.get(f"{url}/System/Info", headers=headers, timeout=TIMEOUT)
         if resp.status_code == 403:   # not allowed for this account; the public part is enough

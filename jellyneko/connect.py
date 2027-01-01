@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 import requests
 
 from .server_url import normalize_server_url
+from .updates import VERSION
 
 log = logging.getLogger(__name__)
 DISCOVERY_PORT = 7359
@@ -53,7 +54,7 @@ def new_device_id() -> str:
 
 
 def auth_header(token: str = "", device_id: str = "jellyneko") -> dict:
-    value = f'MediaBrowser Client="JellyNeko", Device="JellyNeko", DeviceId="{device_id}", Version="1.0"'
+    value = f'MediaBrowser Client="JellyNeko", Device="JellyNeko", DeviceId="{device_id}", Version="{VERSION}"'
     return {"Authorization": value + (f', Token="{token}"' if token else "")}
 
 

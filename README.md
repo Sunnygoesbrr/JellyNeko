@@ -4,7 +4,13 @@
 
 JellyNeko is a small Windows app. It sits in the tray, notices what you play on your [Jellyfin](https://jellyfin.org) server, and shows it on Discord with the cover, the episode and the time.
 
-![The JellyNeko status page with a preview of what Discord shows](docs/images/status.png)
+![A Discord profile showing an anime with cover, title, episode and progress](docs/images/discord-profile.png)
+
+Your friends see it in their friend list and under **Active Now**, too:
+
+![The friend list in Discord showing title and episode below the name](docs/images/discord-friends.png)
+
+![Active Now in Discord showing title and episode below the name](docs/images/discord-active-now.png)
 
 ## What it does
 
@@ -14,6 +20,10 @@ JellyNeko is a small Windows app. It sits in the tray, notices what you play on 
 - Works with a server at home or somewhere else
 - Needs only a normal Jellyfin account, no administrator
 - Lets you change what Discord shows, including your own emojis
+
+The Status page shows whether everything works and what Discord gets:
+
+![The JellyNeko status page with a preview of what Discord shows](docs/images/status.png)
 
 ## Get started
 
@@ -46,6 +56,7 @@ Choose what Discord shows for each kind of media. The example changes while you 
 - Your settings stay in the JellyNeko folder on your PC. There is no JellyNeko account and no tracking.
 - Your Jellyfin password is sent to your server once and is not saved. Your sign-in is stored encrypted.
 - To find covers and links, JellyNeko contacts your Jellyfin server and, for anime, MyAnimeList or AniList. Covers that do not come from TMDB reach Discord through the free image service wsrv.nl, which crops them so they stay sharp. You can turn this off.
+- JellyNeko asks GitHub once a day whether there is a new version. It never downloads an update by itself, and you can turn this off.
 - Log files can contain your server address and the titles you watched. Look through them before you share them.
 
 [More about what JellyNeko connects to](docs/GUIDE.md#what-jellyneko-connects-to)
@@ -66,4 +77,4 @@ JellyNeko uses data and images from [MyAnimeList](https://myanimelist.net), [Ani
 
 JellyNeko is an independent project. It is not connected to Jellyfin, Discord, MyAnimeList or AniList.
 
-The cover in the pictures was drawn for this page.
+The names, titles and covers in the pictures are examples. The cover was drawn for this page.

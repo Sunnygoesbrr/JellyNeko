@@ -44,6 +44,7 @@ from .setup_wizard import SetupWizard
 from .server_url import normalize_server_url
 from .template import ENGLISH_PLACEHOLDERS, EmojiSet, english_template_text, render_line
 from .theme import C, FONT, FONT_BOLD, FONT_EMOJI, FONT_MONO, FONT_SMALL
+from .updates import DOWNLOAD_URL, VERSION
 
 PAGES = (("status", "Status"), ("zuordnung", "Problems"),
          ("einstellungen", "Settings"), ("protokoll", "Log"))
@@ -221,6 +222,8 @@ class StatusWindow:
         self.page = ""
         self.section = ""
         self.wizard: SetupWizard | None = None
+        self.update_version: str | None = None   # set by app.py when GitHub has a newer version
+        self.on_check_updates = lambda: None
         self._job = None                    # geplanter _refresh (nur solange sichtbar)
         self._drawn: dict = {}              # Text-Widget -> Log-Zähler beim letzten Zeichnen
         self._tests: dict[str, tuple[bool | None, str]] = {}   # letzte Ergebnisse von „Testen“
@@ -317,6 +320,13 @@ class StatusWindow:
         self.tiles: dict[str, tuple[tk.Label, tk.Label]] = {}
 
         # Zuordnungs-Meldungen – nur sichtbar, wenn es welche gibt
+        self.update_bar = tk.Frame(page, bg=C["panel"], padx=12, pady=6, highlightthickness=1,
+                                   highlightbackground=C["accent"])
+        self.update_text = label(self.update_bar, "", fg="bright", bg="panel", font=FONT_BOLD)
+        self.update_text.pack(side="left", fill="x", expand=True)
+        ttk.Button(self.update_bar, text="Open download page", style="Panel.TButton", takefocus=False,
+                   command=lambda: _open_url(DOWNLOAD_URL)).pack(side="right")
+
         self.problem_bar = tk.Frame(page, bg=C["panel"], padx=12, pady=6, highlightthickness=1,
                                     highlightbackground=C["amber"])
         self.problem_text = label(self.problem_bar, "", fg="amber", bg="panel", font=FONT_BOLD)
@@ -470,6 +480,12 @@ class StatusWindow:
                 self.problem_bar.pack(fill="x", padx=16, pady=(0, 10), after=self.tiles_frame)
         elif self.problem_bar.winfo_ismapped():
             self.problem_bar.pack_forget()
+        if self.update_version:
+            self.update_text.configure(text=f"JellyNeko {self.update_version} is available")
+            if not self.update_bar.winfo_manager():
+                self.update_bar.pack(fill="x", padx=16, pady=(0, 10), after=self.tiles_frame)
+        elif self.update_bar.winfo_manager():
+            self.update_bar.pack_forget()
 
         activity = self.worker._sent or {}
         self.preview_app.configure(text=activity.get("name") or "JellyNeko")
@@ -1198,6 +1214,14 @@ class StatusWindow:
         label(start, "If this is off, JellyNeko always opens on Status.", fg="dim", bg="panel", font=FONT_SMALL
               ).pack(fill="x", pady=(2, 0))
 
+        updates = card(frame, "Updates")
+        updates.pack(fill="x", pady=(0, 8))
+        self.updates_var = tk.BooleanVar(value=prefs.get("check_updates", True) is not False)
+        ttk.Checkbutton(updates, text="Tell me about new versions", style="Panel.TCheckbutton",
+                        variable=self.updates_var, takefocus=False, command=self._set_updates).pack(anchor="w")
+        label(updates, f"You have JellyNeko {VERSION}. JellyNeko asks GitHub once a day and never downloads an update "
+                       "by itself.", fg="dim", bg="panel", font=FONT_SMALL, wraplength=480).pack(fill="x", pady=(2, 0))
+
         guide = card(frame, "Setup")
         guide.pack(fill="x", pady=(0, 8))
         label(guide, "Connect to another Jellyfin server, use another account or choose your libraries again. "
@@ -1217,6 +1241,13 @@ class StatusWindow:
         label(files, "Advanced display templates, hover text, links and buttons are in config.toml. "
                      "Saved changes take effect without restarting.",
               fg="dim", bg="panel", font=FONT_SMALL, wraplength=480).pack(fill="x", pady=(6, 0))
+
+    def _set_updates(self) -> None:
+        prefs.set("check_updates", self.updates_var.get())
+        if self.updates_var.get():
+            self.on_check_updates()
+        else:
+            self.update_version = None
 
     def _build_sources(self, frame: tk.Frame) -> None:
         label(frame, "See where JellyNeko gets its data and open the related sites and local files.",
@@ -1438,6 +1469,7 @@ class StatusWindow:
         self.autostart_var.set(autostart.is_enabled())
         self.tray_var.set(prefs.get("close_to_tray") is not False)
         self.last_page_var.set(bool(prefs.get("reopen_last_page")))
+        self.updates_var.set(prefs.get("check_updates", True) is not False)
         self._show_close_note()
         self.worker.wake()
 
@@ -1490,7 +1522,12 @@ class StatusWindow:
     # --- Verhalten: Schalter aus options.py, schreiben direkt in die config.toml
 
     def _build_media_types(self, frame: tk.Frame) -> None:
-        self._build_options(frame, "discord_name")
+        box = self._build_options(frame, "discord_name")["What friends see"].master
+        mock = tk.Frame(box, bg=C["panel"])   # drawn like Discord, so it is clear where the text appears
+        mock.pack(fill="x", padx=6, pady=(6, 0))
+        self._friend_icon = ImageTk.PhotoImage(draw_icon(30))
+        self.media_list_example = self._friend_example(mock, "Friend list", 0)
+        self.media_friends_example = self._friend_example(mock, "Active Now", 1)
         label(frame, "Choose how each media type appears in Discord.",
               fg="muted", font=FONT_SMALL, wraplength=570).pack(fill="x", pady=(0, 5))
         row = tk.Frame(frame, bg=C["bg"])
@@ -1512,9 +1549,6 @@ class StatusWindow:
         self.source_cover.pack(fill="x", pady=(5, 0))
         example = card(frame, "Example in Discord")
         example.pack(fill="x", pady=(0, 5))
-        label(example, "FRIEND LIST", fg="dim", bg="panel", font=("Segoe UI Semibold", 8)).pack(fill="x")
-        self.media_friends_example = label(example, "", bg="panel", font=FONT_EMOJI, wraplength=490)
-        self.media_friends_example.pack(fill="x", pady=(0, 5))
         label(example, "PLAYING", fg="dim", bg="panel", font=("Segoe UI Semibold", 8)).pack(fill="x")
         self.media_example = label(example, "", bg="panel", font=FONT_EMOJI, wraplength=490)
         self.media_example.pack(fill="x")
@@ -1594,6 +1628,20 @@ class StatusWindow:
         else:
             self.media_advanced_box.pack_forget()
 
+    def _friend_example(self, parent: tk.Frame, title: str, column: int) -> tk.Label:
+        """A small copy of the place in Discord; returns the text that depends on the setting."""
+        parent.columnconfigure(column, weight=1, uniform="friends")
+        place = tk.Frame(parent, bg=C["panel"])
+        place.grid(row=0, column=column, sticky="ew", padx=(0, 5) if column == 0 else (5, 0))
+        label(place, f"{title} in Discord", fg="dim", bg="panel", font=FONT_SMALL).pack(fill="x", pady=(0, 2))
+        entry = tk.Frame(place, bg=C["field"], padx=8, pady=6)
+        entry.pack(fill="x")
+        label(entry, bg="field", image=self._friend_icon).pack(side="left", padx=(0, 8))
+        label(entry, "You", fg="bright", bg="field", font=FONT_BOLD).pack(fill="x")
+        text = label(entry, "", fg="muted", bg="field", font=FONT_SMALL)
+        text.pack(fill="x")
+        return text
+
     def _media_key(self) -> str:
         return {"Anime": "anime", "Movies": "film", "TV shows": "serie"}[self.media_kind.get()]
 
@@ -1670,6 +1718,8 @@ class StatusWindow:
         verb = {"spielt": "Playing", "hoert": "Listening to"}.get(cfg["discord"]["typ"], "Watching")
         friends = render_line(cfg["discord"]["name"], values, separator) or "(=◕ᆽ◕=)"
         self.media_friends_example.configure(text=f"{verb} {friends}")
+        self.media_list_example.configure(text={"zeile_1": title, "zeile_2": details}.get(
+            cfg["discord"]["status_anzeige"], friends))
         self.media_example.configure(text=f"{title}\n{details}")
         self.media_pause_example.configure(text=f"{title}\n{paused}")
         hover_text = {key: render_line([part.strip() for part in variable.get().split("|") if part.strip()],

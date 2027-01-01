@@ -10,6 +10,7 @@ from email.utils import parsedate_to_datetime
 import requests
 
 from .server_url import normalize_server_url
+from .updates import VERSION
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +73,7 @@ class JellyfinClient:
         self.http = requests.Session()
         self.http.headers["Authorization"] = (
             f'MediaBrowser Client="JellyNeko", Device="JellyNeko", DeviceId="jellyneko", '
-            f'Version="1.0", Token="{api_key}"'
+            f'Version="{VERSION}", Token="{api_key}"'
         )
         self._cache: dict[str, tuple[float, dict]] = {}   # Serien/Staffeln ändern sich selten
         self._library_cache: dict[str, str | None] = {}

@@ -64,8 +64,8 @@ OPTIONS = [
            hint="Keeps the progress bar accurate when you watch faster or slower."),
     Option("What friends see", "discord", "name", "Your friends see", kind="choice", page="discord_name",
            choices={("{title}", "{episode_label}"): "Title and episode", "{title}": "Title only", "": "(=◕ᆽ◕=) only"},
-           hint="This text appears below your name in the friend list and under Active Now. It applies to anime, movies "
-                "and TV shows; movies have no episode, so they show the title."),
+           hint="Your friends see this text below your name, in their friend list and under Active Now. The two pictures "
+                "show both places and change with your choice. Movies have no episode, so they show only the title."),
     Option("Emojis", "anzeige", "emoji_set", "Emoji set", kind="choice", choices=_emoji_sets, page="emojis",
            hint="Choose the emojis shown in Discord. This applies to anime, movies and TV shows; "
                 "the example above changes right away. Make your own set under Advanced display settings."),

@@ -16,6 +16,7 @@ from .info import MediaInfo, id_links
 from .jellyfin import Playback
 from .media import tmdb_square
 from .template import ENGLISH_PLACEHOLDERS, EmojiSet, render_line
+from .updates import VERSION
 
 ACTIVITY_TYPES = {"spielt": 0, "hoert": 2, "schaut": 3}
 STATUS_DISPLAY = {"name": 0, "zeile_2": 1, "zeile_1": 2}
@@ -134,7 +135,7 @@ def _wsrv_preview_or_original(url: str) -> str:
     ok = False
     try:
         headers = {
-            "User-Agent": "JellyNeko/1.0 (Rich Presence image preview)",
+            "User-Agent": f"JellyNeko/{VERSION} (Rich Presence image preview)",
             "Accept": "image/avif,image/webp,image/*,*/*;q=0.8",
         }
         with requests.get(preview, headers=headers, timeout=3, stream=True) as response:
